@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Comprobar la versión de plataforma
-        uses: lanuzalorenzo/core/actions/check-platform@v1.8
+        uses: lanuzalorenzo/core/actions/check-platform@v1.9
 
       - name: Configurar .NET 10 SDK
         uses: actions/setup-dotnet@v6
@@ -80,7 +80,7 @@ jobs:
           fetch-depth: 0
 
       - name: Escanear secretos con Gitleaks
-        uses: lanuzalorenzo/core/actions/gitleaks@v1.8
+        uses: lanuzalorenzo/core/actions/gitleaks@v1.9
 
   links:
     name: Enlaces relativos
@@ -90,7 +90,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Comprobar enlaces
-        uses: lanuzalorenzo/core/actions/check-links@v1.8
+        uses: lanuzalorenzo/core/actions/check-links@v1.9
         with:
           # El index.html de Blazor usa el marcador de fingerprint en
           # `_framework/blazor.webassembly#[.{fingerprint}].js`; no es un enlace.
