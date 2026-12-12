@@ -9,6 +9,10 @@
   <ItemGroup Label="Web">
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" />
+    <!-- Pin transitorio (2026-12-12): GHSA-rqwp-67g9-2w53 afecta a
+         Microsoft.Extensions.Validation hasta 10.0.15. Se fija la versión
+         parcheada de 10.0.16 y se retira cuando el marco la traiga. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Pruebas">
