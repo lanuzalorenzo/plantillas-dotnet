@@ -62,7 +62,7 @@ No significa «con login». Significa que el proyecto nace con los controles que
 | CodeQL | `github/codeql-action`, con publicación condicionada a la visibilidad |
 | Trivy sobre dependencias e imagen | `core/actions/scan` |
 | Contenedor sin root y revisión de dependencias | workflow generado |
-| Dependabot con auto-merge de parche y minor | plantilla |
+| Dependabot con auto-merge de parche y minor y enfriamiento de siete días | plantilla |
 
 **No entra:** autenticación montada, negocio, datos ni secretos. La autenticación necesita un emisor y una audiencia reales; montarla con marcadores produce un servicio que arranca mal configurado.
 
@@ -79,7 +79,7 @@ No significa «con login». Significa que el proyecto nace con los controles que
 | CodeQL | `core/actions/sast` |
 | Trivy sobre dependencias e imagen | `core/actions/scan` |
 | Contenedor sin root | workflow generado |
-| Dependabot con auto-merge de parche y minor | plantilla |
+| Dependabot con auto-merge de parche y minor y enfriamiento de siete días | plantilla |
 
 **No entra:** autenticación, lógica de servidor ni secretos. Lo que se publica en `wwwroot` lo ve cualquiera.
 
@@ -91,7 +91,7 @@ No significa «con login». Significa que el proyecto nace con los controles que
 | Gitleaks sobre el historial completo | `core/actions/gitleaks` |
 | CodeQL | `core/actions/sast` |
 | Trivy sobre dependencias | `core/actions/scan` |
-| Dependabot con auto-merge de parche y minor | plantilla |
+| Dependabot con auto-merge de parche y minor y enfriamiento de siete días | plantilla |
 
 **No entra:** un feed distinto de GitHub Packages: el paquete se publica por etiqueta en el feed del propietario y no hay contenedor que escanear.
 
