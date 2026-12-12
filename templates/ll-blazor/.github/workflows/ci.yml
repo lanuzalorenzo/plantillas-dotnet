@@ -45,6 +45,34 @@ jobs:
       - name: Escanear secretos con Gitleaks
         uses: lanuzalorenzo/core/actions/gitleaks@v1.8
 
+  check-linea-base:
+    name: Línea base
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Comprobar la línea base
+        uses: lanuzalorenzo/core/actions/check-linea-base@v1.11
+
+  check-links:
+    name: Enlaces relativos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Comprobar enlaces
+        uses: lanuzalorenzo/core/actions/check-links@v1.11
+        with:
+          # El index.html de Blazor usa el marcador de fingerprint en
+          # `_framework/blazor.webassembly#[.{fingerprint}].js`; no es un enlace.
+          skip: src/CompanyWeb/wwwroot
+
   sast:
     name: Análisis estático (CodeQL)
     runs-on: ubuntu-latest
