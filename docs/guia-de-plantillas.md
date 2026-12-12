@@ -154,20 +154,28 @@ Después, antes de compilar:
 
 ### La línea base en el `AGENTS.md`
 
-Un repositorio no está completo porque compile: tiene que declarar qué controles tiene y con qué evidencia. La sección `## Línea base` del `AGENTS.md` es una tabla con `Id`, `Estado` y `Evidencia`; la acción `check-linea-base` la lee junto con los workflows y falla si una fila `Validado` no tiene una evidencia localizable o si el CI no la respalda.
+Un repositorio no está completo porque compile: tiene que declarar qué controles tiene y con qué evidencia. La sección `## Línea base` del `AGENTS.md` es una tabla con `Id`, `Estado` y `Evidencia`; la acción `check-linea-base` la lee junto con los workflows y falla si una fila `Validado` no tiene una evidencia localizable; además contrasta con el CI `sast`, `sca`, `contenedor`, `iac` y `main`, y LB103 exige `permissions` en la raíz.
 
-La plantilla no trae la sección ni la comprobación: se añaden en el primer cambio, junto a los enlaces. Este es el job que se añade al workflow generado:
+La plantilla ya trae la sección y los dos jobs que la comprueban; el repositorio generado solo pasa a `Validado` las filas que el primer run demuestra. Estos son los jobs del workflow generado (en `ll-blazor`, `check-links` omite `src/CompanyWeb/wwwroot`, que `dotnet new` sustituye por el nombre del proyecto):
 
 ```yaml
-  linea-base:
-    name: Línea base y enlaces
+  check-linea-base:
+    name: Línea base
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: lanuzalorenzo/core/actions/check-links@v1.4
-      - uses: lanuzalorenzo/core/actions/check-linea-base@v1.9
+      - uses: lanuzalorenzo/core/actions/check-linea-base@v1.11
+
+  check-links:
+    name: Enlaces relativos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lanuzalorenzo/core/actions/check-links@v1.11
 ```
 
 Mientras el primer pipeline no esté en verde, los controles que dependen de él quedan `Pendiente`. Cuando lo esté, se pasan a `Validado` con el `run` o la PR en la evidencia y se repite la comprobación; `Parcial` es para lo diseñado que todavía no se ha ejecutado en ese repositorio, y no se disfraza de `Validado`. Así quedó la tabla en el recorrido de esta guía, con el run del primer PR:
@@ -176,14 +184,14 @@ Mientras el primer pipeline no esté en verde, los controles que dependen de él
 |---|---|---|
 | `secretos` | Validado | Gitleaks sobre el historial completo; run 45783293163. |
 | `dependabot` | Validado | `.github/dependabot.yml` cubre NuGet y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y minor. |
-| `permisos` | Validado | `contents: read` en la raíz de cada workflow; escritura solo en el job que sube SARIF o comenta la PR. |
+| `permisos-workflow` | Validado | `contents: read` en la raíz de cada workflow; escritura solo en el job que sube SARIF o comenta la PR. |
 | `sca` | Validado | Trivy sobre las dependencias; run 45783293163. |
 | `sast` | Validado | CodeQL en el job «Análisis estático»; run 45783293163. |
 | `contenedor` | Validado | Imagen construida, usuario no privilegiado y Trivy sobre la imagen; run 45783293163. |
 | `enlaces` | Validado | `check-links` sobre README y `AGENTS.md`; run 45783293163. |
 | `main` | Pendiente | `regla-rama` al crear el remoto; el repositorio de la prueba no la aplica porque se archiva. |
 
-`check-linea-base` necesita que el workflow del auto-merge declare permisos en la raíz; si falta, da `LB103`. La plantilla lo trae sin esa línea y se añade en el mismo cambio:
+`check-linea-base` necesita que el workflow del auto-merge declare permisos en la raíz; si falta, da `LB103`. La plantilla lo trae con esa línea, y el job conserva sus permisos de escritura:
 
 ```yaml
 permissions:

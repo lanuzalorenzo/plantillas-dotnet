@@ -42,6 +42,28 @@ Si una PR de Dependabot queda `BEHIND`, actualiza su rama con `gh api -X PUT rep
 
 La política de eventos del repositorio debe permitir `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`; desde el 2026-12-02 GitHub lo bloquea sin ella y el job no arranca ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). El alta del repositorio crea la política.
 
+## Línea base
+
+Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/linea-base.md). Esta sección declara los controles obligatorios de una API con contenedor y lo que comprueba el CI que viaja con la plantilla; lo que depende del repositorio generado queda `Parcial` o `Pendiente` con lo que falta.
+
+| Id | Estado | Evidencia |
+|---|---|---|
+| `auth` | Pendiente | La plantilla no monta `AddHardenedJwtBearer`: no puede fijar emisor ni audiencia. Falta el registro en Entra ID y los valores por entorno. |
+| `permisos` | Pendiente | Sin `AddPermissionPolicies` ni `RequirePermission`: falta declarar el permiso por rol con el tenant real. |
+| `cors` | Parcial | `AddDenyByDefaultCors` y `UseCors("ApiCors")` en `src/CompanyApi.Api/Program.cs`; la plantilla no trae prueba de CORS. |
+| `cabeceras` | Parcial | `UseSecurityHeaders`; `tests/CompanyApi.Tests/HealthTests.cs` comprueba `X-Content-Type-Options` y `X-Frame-Options`, y `scripts/verify-template.sh` arranca la API y comprueba que no publica `Server`; falta el run del CI del repositorio generado que lo demuestre. |
+| `csp` | Pendiente | `UseSecurityHeaders()` en `src/CompanyApi.Api/Program.cs` se registra sin `Csp`; la plantilla no escribe `Content-Security-Policy`. Falta definirla y comprobarla. |
+| `limite` | Parcial | `AddRemoteIpRateLimiting` y `UseRateLimiter()` en `src/CompanyApi.Api/Program.cs`; sin prueba de 429 en la plantilla. |
+| `problemdetails` | Parcial | `AddApiProblemDetails` y `UseApiProblemDetails` en `src/CompanyApi.Api/Program.cs`; sin prueba de `application/problem+json` en la plantilla. |
+| `salud` | Parcial | `tests/CompanyApi.Tests/HealthTests.cs` verifica `/health` anónimo con 200, y `scripts/verify-template.sh` arranca la API y comprueba que no publica `Server`; falta el run del CI del repositorio generado que lo demuestre. |
+| `permisos-workflow` | Pendiente | `permissions: contents: read` en la raíz de `.github/workflows/ci.yml`, escritura solo en los jobs de análisis, contenedor y revisión de dependencias; falta el primer run del repositorio generado que lo demuestre. |
+| `secretos` | Pendiente | job «Detección de secretos (historial completo)» con Gitleaks y `fetch-depth: 0` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `github/codeql-action` y `security-extended` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sca` | Pendiente | job «Dependencias (Trivy)» con `lanuzalorenzo/core/actions/scan` sobre el sistema de archivos en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `contenedor` | Pendiente | job «Contenedor (hardening y escaneo)»: `container-publish`, comprobación de UID distinto de 0 y Trivy sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `dependabot` | Pendiente | `.github/dependabot.yml` cubre NuGet, Docker y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y menor; falta el primer run del repositorio generado que lo demuestre. |
+| `main` | Pendiente | El repositorio generado debe aplicar `regla-rama` con pull request y los checks obligatorios; la plantilla no crea el ruleset. |
+
 ## Commits
 
 Formato: `type(scope): imperative summary in English`. Scopes: `api`, `ci`, `tests`, `docs`, `repo`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.

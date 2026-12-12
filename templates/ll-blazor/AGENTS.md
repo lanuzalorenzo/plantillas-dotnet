@@ -34,6 +34,21 @@ Si una PR de Dependabot queda `BEHIND`, actualiza su rama con `gh api -X PUT rep
 
 La política de eventos del repositorio debe permitir `pull_request_target` para `.github/workflows/dependabot-auto-merge.yml`; desde el 2026-12-02 GitHub lo bloquea sin ella y el job no arranca ([cambio de GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). El alta del repositorio crea la política.
 
+## Línea base
+
+Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/linea-base.md). Esta sección declara los controles obligatorios de una aplicación web con contenedor y lo que comprueba el CI que viaja con la plantilla; lo que depende del repositorio generado queda `Parcial` o `Pendiente` con lo que falta.
+
+| Id | Estado | Evidencia |
+|---|---|---|
+| `cabeceras` | Parcial | `nginx.conf` añade `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`; el CI construye la imagen pero no mide las cabeceras. |
+| `permisos-workflow` | Pendiente | `permissions: contents: read` en la raíz de `.github/workflows/ci.yml`, escritura solo en los jobs de análisis y contenedor; falta el primer run del repositorio generado que lo demuestre. |
+| `secretos` | Pendiente | job «Detección de secretos (historial completo)» con Gitleaks y `fetch-depth: 0` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `lanuzalorenzo/core/actions/sast@v1.8` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sca` | Pendiente | job «Dependencias (Trivy)» con `lanuzalorenzo/core/actions/scan` sobre el sistema de archivos y job «Contenedor (hardening y escaneo)» con el `scan` sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `dependabot` | Pendiente | `.github/dependabot.yml` cubre NuGet, Docker y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y menor; falta el primer run del repositorio generado que lo demuestre. |
+| `contenedor` | Pendiente | job «Contenedor (hardening y escaneo)»: `container-publish`, comprobación de UID distinto de 0 y Trivy sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `main` | Pendiente | El repositorio generado debe aplicar `regla-rama` con pull request y los checks obligatorios; la plantilla no crea el ruleset. |
+
 ## Commits
 
 Formato: `type(scope): imperative summary in English`. Scopes: `web`, `ci`, `tests`, `docs`, `repo`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
