@@ -30,7 +30,7 @@ Todas fijan la etiqueta en la referencia; ninguna usa `@main`.
 
 Las tres plantillas ejecutan análisis estático con CodeQL y escaneo con Trivy; la web y la API construyen su imagen, comprueban que no ejecuta como root y la escanean. La biblioteca no tiene contenedor: su `scan` cubre las dependencias del paquete.
 
-En `ll-api` el SAST usa `github/codeql-action` directamente porque `core/actions/sast@v1.8` no permite condicionar la publicación del SARIF a la visibilidad del repositorio; vuelve a la acción compartida cuando `core` exponga ese conmutador.
+En `ll-api` el SAST sigue usando `github/codeql-action` directamente aunque `core/actions/sast` ya permite condicionar la publicación del SARIF a la visibilidad del repositorio; la migración a la acción compartida queda pendiente.
 
 Las tres plantillas se generan, compilan, prueban y formatean en `scripts/verify-template.sh`; en `ll-api` además se arranca la API y se comprueba que `/health` no trae la cabecera `Server`; la de biblioteca se empaqueta además en ese recorrido. La publicación de `ll-nuget` se probó el 7 de noviembre de 2026 en un repositorio temporal: el workflow publicó el paquete `0.1.0` en GitHub Packages y el CI del repositorio generado quedó en verde.
 
