@@ -1,35 +1,418 @@
 #!/usr/bin/env bash
-# Recorre todas las plantillas, instala cada una, genera un proyecto y comprueba
-# que restaura, compila, pasa las pruebas y respeta el formato. Es el mismo
-# recorrido que ejecuta el CI.
+# Recorre todas las plantillas, empaqueta cada una en un .nupkg local, la instala
+# desde el paquete, genera un proyecto y comprueba que restaura, compila, pasa
+# las pruebas y respeta el formato. Es el mismo recorrido que ejecuta el CI.
+#
+# Con `--promover-run <url-del-run> [AGENTS.md]` no verifica plantillas: lee el
+# run real de un repositorio generado y promueve a Validado las filas de la
+# línea base que ese run demuestra.
 set -euo pipefail
+
+modo="verificar"
+run_url=""
+agents="AGENTS.md"
+
+if [ "$#" -gt 0 ]; then
+  if [ "$1" = "--promover-run" ]; then
+    if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+      echo "Uso: $0 --promover-run <url-del-run> [AGENTS.md]" >&2
+      exit 2
+    fi
+    modo="promover"
+    run_url="$2"
+    if [ "$#" -eq 3 ]; then
+      agents="$3"
+    fi
+  else
+    echo "Uso: $0 [--promover-run <url-del-run> [AGENTS.md]]" >&2
+    exit 2
+  fi
+fi
+
+api_get() {
+  local endpoint="$1"
+  if command -v gh >/dev/null 2>&1; then
+    gh api "$endpoint"
+    return
+  fi
+  local token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+  if [ -z "$token" ]; then
+    echo "Falta gh o GH_TOKEN para consultar la API de GitHub" >&2
+    return 1
+  fi
+  curl -fsSL \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    "https://api.github.com/$endpoint"
+}
+
+promover_linea_base() {
+  local url="$1"
+  local destino="$2"
+  if [ ! -f "$destino" ]; then
+    echo "No existe el archivo de línea base: $destino" >&2
+    exit 1
+  fi
+  command -v python3 >/dev/null || { echo "Falta python3 para leer el run y reescribir la tabla" >&2; exit 1; }
+  if [[ ! "$url" =~ ^https://github\.com/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)/actions/runs/([0-9]+)/?$ ]]; then
+    echo "URL de run no válida: $url" >&2
+    echo "Se esperaba https://github.com/OWNER/REPO/actions/runs/ID" >&2
+    exit 1
+  fi
+  local owner="${BASH_REMATCH[1]}"
+  local repo="${BASH_REMATCH[2]}"
+  local run_id="${BASH_REMATCH[3]}"
+  local url_canonica="https://github.com/$owner/$repo/actions/runs/$run_id"
+  local tmp
+  tmp="$(mktemp -d)"
+  trap "rm -rf '$tmp'" EXIT
+  local run_json="$tmp/run.json"
+  local jobs_json="$tmp/jobs.json"
+  api_get "repos/$owner/$repo/actions/runs/$run_id" > "$run_json"
+  api_get "repos/$owner/$repo/actions/runs/$run_id/jobs?per_page=100" > "$jobs_json"
+  python3 - "$run_json" "$jobs_json" "$destino" "$run_id" "$url_canonica" <<'PY'
+import json
+import re
+import sys
+
+run_path, jobs_path, agents_path, run_id, run_url = sys.argv[1:6]
+run_url = run_url.rstrip("/")
+
+with open(run_path, encoding="utf-8") as fichero:
+    run = json.load(fichero)
+with open(jobs_path, encoding="utf-8") as fichero:
+    jobs_data = json.load(fichero)
+
+estado = run.get("status")
+conclusion = run.get("conclusion")
+if estado != "completed" or conclusion != "success":
+    print(
+        f"El run {run_id} no terminó en verde (estado: {estado}, conclusión: {conclusion}); no se promueve nada.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+ruta_workflow = run.get("path")
+if ruta_workflow != ".github/workflows/ci.yml":
+    print(
+        f"El run {run_id} no corresponde a .github/workflows/ci.yml (workflow: {ruta_workflow!r}); no se promueve nada.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+jobs = jobs_data.get("jobs", [])
+total = jobs_data.get("total_count", len(jobs))
+if total > len(jobs):
+    print(
+        f"El run {run_id} declara {total} jobs y solo se leyeron {len(jobs)}; no se promueve nada.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+por_nombre = {}
+for job in jobs:
+    por_nombre.setdefault(job.get("name", ""), []).append(job.get("conclusion"))
+
+# Cada control se promueve solo si el job que lo demuestra está en el run y
+# terminó en `success`. Los controles que dependen del repositorio, del tenant
+# o de una prueba que el CI no ejecuta no están aquí y siguen como estaban.
+mapeo = {
+    "permisos-workflow": (["Línea base"], None),
+    "secretos": (["Detección de secretos (historial completo)"], None),
+    "sast": (["Análisis estático (CodeQL)"], None),
+    "sca": (["Dependencias (Trivy)"], None),
+    "contenedor": (["Contenedor (hardening y escaneo)"], None),
+    "enlaces": (["Enlaces relativos"], None),
+    # En la API, HealthTests (dentro del job de compilación y pruebas) demuestra
+    # cabeceras y salud; la ausencia de la cabecera Server la comprueba
+    # verify-template.sh fuera del repositorio generado, no ese job. En la web
+    # la fila de cabeceras no las mide el CI y no contiene ese marcador.
+    "cabeceras": (["Compilación, formato y pruebas (.NET 10)"], "HealthTests"),
+    "salud": (["Compilación, formato y pruebas (.NET 10)"], "HealthTests"),
+}
+
+with open(agents_path, encoding="utf-8") as fichero:
+    lineas = fichero.readlines()
+
+en_seccion = False
+vistas_seccion = False
+promovidas = []
+restantes = []
+salida = []
+
+patron_fila = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*(Pendiente|Parcial)\s*\|\s*(.*?)\s*\|\s*$")
+
+for linea in lineas:
+    sin_fin = linea.rstrip("\n")
+    fin = linea[len(sin_fin):]
+    if sin_fin.startswith("## "):
+        en_seccion = sin_fin.strip() == "## Línea base"
+        if en_seccion:
+            vistas_seccion = True
+        salida.append(linea)
+        continue
+    if not en_seccion:
+        salida.append(linea)
+        continue
+
+    coincidencia = patron_fila.match(sin_fin)
+    if not coincidencia:
+        if sin_fin.startswith("| `") and "| Validado |" in sin_fin:
+            ident = sin_fin.split("`")[1]
+            restantes.append((ident, "Validado"))
+        salida.append(linea)
+        continue
+
+    ident = coincidencia.group(1)
+    evidencia = coincidencia.group(3)
+    if ident in mapeo:
+        jobs_requeridos, marcador = mapeo[ident]
+        if marcador is not None and marcador not in evidencia:
+            restantes.append((ident, "sin prueba en el CI"))
+            salida.append(linea)
+            continue
+        jobs_requeridos = list(jobs_requeridos)
+        if ident == "sca" and "Contenedor (hardening y escaneo)" in evidencia:
+            jobs_requeridos.append("Contenedor (hardening y escaneo)")
+        for job in jobs_requeridos:
+            if job not in por_nombre:
+                print(
+                    f"El control `{ident}` necesita el job «{job}», que no está en el run {run_id}; no se promueve nada.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            conclusiones = por_nombre[job]
+            if any(conclusion != "success" for conclusion in conclusiones):
+                print(
+                    f"El control `{ident}` necesita todos los jobs «{job}» en success y están en {conclusiones!r}; no se promueve nada.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+
+        evidencia_nueva = re.sub(
+            r"[;,]?\s*falta el (?:primer )?run (?:del CI )?del repositorio generado que lo demuestre\.?",
+            "",
+            evidencia,
+            flags=re.IGNORECASE,
+        ).strip()
+        evidencia_nueva = evidencia_nueva.rstrip("; ,")
+        if not evidencia_nueva.endswith("."):
+            evidencia_nueva += "."
+        evidencia_nueva = f"{evidencia_nueva} [Run {run_id}]({run_url})."
+        salida.append(f"| `{ident}` | Validado | {evidencia_nueva} |{fin}")
+        promovidas.append(ident)
+    else:
+        restantes.append((ident, coincidencia.group(2)))
+        salida.append(linea)
+
+if not vistas_seccion:
+    print(f"No se encontró la sección «## Línea base» en {agents_path}.", file=sys.stderr)
+    sys.exit(1)
+
+contenido_nuevo = "".join(salida)
+with open(agents_path, encoding="utf-8") as fichero:
+    contenido_viejo = fichero.read()
+if contenido_nuevo != contenido_viejo:
+    with open(agents_path, "w", encoding="utf-8") as fichero:
+        fichero.write(contenido_nuevo)
+
+if promovidas:
+    print("Controles promovidos a Validado: " + ", ".join(f"`{ident}`" for ident in promovidas))
+else:
+    print("Sin cambios: el run no añadió ningún control nuevo a Validado.")
+pendientes = [ident for ident, estado_actual in restantes if estado_actual != "Validado"]
+if pendientes:
+    print("Siguen sin Validado (no los demuestra este run): " + ", ".join(f"`{ident}`" for ident in pendientes))
+PY
+}
+
+if [ "$modo" = "promover" ]; then
+  promover_linea_base "$run_url" "$agents"
+  exit 0
+fi
 
 command -v unzip >/dev/null || { echo "Falta unzip para comprobar el paquete" >&2; exit 1; }
 command -v curl >/dev/null || { echo "Falta curl para comprobar la cabecera Server" >&2; exit 1; }
+command -v git >/dev/null || { echo "Falta git para comprobar la revisión de dependencias" >&2; exit 1; }
+command -v python3 >/dev/null || { echo "Falta python3 para leer template.json" >&2; exit 1; }
 
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 trabajo="$(mktemp -d)"
+hive="$trabajo/templateengine"
+
+# Aísla el motor de plantillas en un hive temporal para no desinstalar ni pisar
+# plantillas instaladas por el usuario; al limpiar se elimina el hive completo.
+nuevo() {
+  dotnet new --debug:custom-hive "$hive" "$@"
+}
 
 limpiar() {
-  for plantilla in "$raiz"/templates/*; do
-    dotnet new uninstall "$plantilla" >/dev/null 2>&1 || true
-  done
   rm -rf "$trabajo"
 }
 trap limpiar EXIT
 
 verificadas=0
 
+# La revisión de dependencias compara la PR con el grafo de la rama base; en la
+# PR que crea el repositorio la base solo tiene el README y la acción falla con
+# un 403. Se ejecuta el paso del CI generado contra un repositorio temporal con
+# y sin manifiestos en la base.
+probar_condicion_dependencias() {
+  local ci="$1"
+  local paso
+  paso="$(mktemp -d "$trabajo/prueba-condicion-dependencias.XXXXXX")"
+  local guion="$paso/paso.sh"
+
+  awk '
+    /^[[:space:]]*id:[[:space:]]*base[[:space:]]*$/ { paso=1; next }
+    paso && /^[[:space:]]*run:[[:space:]]*\|[[:space:]]*$/ { dentro=1; next }
+    dentro && /^          / { sub(/^          /, ""); print; next }
+    dentro && /^$/ { print ""; next }
+    dentro { exit }
+  ' "$ci" > "$guion"
+
+  if ! grep -q 'hay-grafo=true' "$guion" || ! grep -q 'hay-grafo=false' "$guion"; then
+    echo "  El CI generado no comprueba si la base tiene grafo de dependencias" >&2
+    exit 1
+  fi
+
+  git init -q "$paso/clon"
+  git -C "$paso/clon" config user.email "verificacion@example.invalid"
+  git -C "$paso/clon" config user.name "Verificacion"
+  git -C "$paso/clon" checkout -q -b base
+  printf '# README\n' > "$paso/clon/README.md"
+  git -C "$paso/clon" add README.md
+  git -C "$paso/clon" commit -q -m "README inicial"
+  local sin_grafo
+  sin_grafo="$(git -C "$paso/clon" rev-parse HEAD)"
+  git clone --bare -q "$paso/clon" "$paso/origen.git"
+  git -C "$paso/clon" remote add origin "file://$paso/origen.git"
+
+  ejecutar_paso() {
+    local sha="$1"
+    : > "$paso/salida"
+    : > "$paso/resumen"
+    (cd "$paso/clon" && BASE_SHA="$sha" GITHUB_OUTPUT="$paso/salida" GITHUB_STEP_SUMMARY="$paso/resumen" bash -eo pipefail "$guion")
+  }
+
+  ejecutar_paso "$sin_grafo"
+  if ! grep -qx 'hay-grafo=false' "$paso/salida" || ! grep -q 'se omite' "$paso/resumen"; then
+    echo "  La revisión de dependencias no se omite sin grafo en la base" >&2
+    exit 1
+  fi
+
+  local manifiesto anterior=""
+  for manifiesto in Sample.csproj Directory.Packages.props src/packages.lock.json; do
+    if [ -n "$anterior" ]; then
+      git -C "$paso/clon" rm -q "$anterior"
+    fi
+    mkdir -p "$(dirname "$paso/clon/$manifiesto")"
+    case "$manifiesto" in
+      *.json) printf '{}\n' > "$paso/clon/$manifiesto" ;;
+      *) printf '<Project />\n' > "$paso/clon/$manifiesto" ;;
+    esac
+    git -C "$paso/clon" add "$manifiesto"
+    git -C "$paso/clon" commit -q -m "Manifiesto: $manifiesto"
+    local con_grafo
+    con_grafo="$(git -C "$paso/clon" rev-parse HEAD)"
+    git -C "$paso/origen.git" fetch -q "$paso/clon" base:base
+    ejecutar_paso "$con_grafo"
+    if ! grep -qx 'hay-grafo=true' "$paso/salida"; then
+      echo "  La revisión de dependencias no se ejecuta cuando la base tiene $manifiesto" >&2
+      exit 1
+    fi
+    anterior="$manifiesto"
+  done
+
+  echo "  Revisión de dependencias condicionada al grafo de la base"
+}
+
 for plantilla in "$raiz"/templates/*; do
   [ -d "$plantilla" ] || continue
 
   nombre="$(basename "$plantilla")"
+  corto="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["shortName"])' "$plantilla/.template.config/template.json")"
   destino="$trabajo/$nombre/Sample"
 
-  echo "Verificando plantilla: $nombre"
-  dotnet new uninstall "$plantilla" >/dev/null 2>&1 || true
-  dotnet new install "$plantilla" >/dev/null
-  dotnet new "$nombre" -n Sample -o "$destino"
+  echo "Verificando plantilla: $nombre ($corto)"
+  paquete_plantilla="$(bash "$raiz/scripts/empaquetar-plantilla.sh" "$plantilla" "$trabajo/$nombre/plantilla")"
+
+  nuevo install "$paquete_plantilla" >/dev/null
+  nuevo "$corto" -n Sample -o "$destino"
+
+  # El proyecto generado desde el paquete conserva los archivos ocultos y de la
+  # línea base (y .dockerignore si hay Dockerfile), la licencia en la raíz y no
+  # arrastra la definición de plantilla.
+  for obligatorio in ".editorconfig" ".gitignore" ".github/dependabot.yml" ".github/workflows/ci.yml" ".github/workflows/dependabot-auto-merge.yml" "LICENSE"; do
+    if [ ! -f "$destino/$obligatorio" ]; then
+      echo "  Falta en el proyecto generado: $obligatorio" >&2
+      exit 1
+    fi
+  done
+  if [ -f "$destino/Dockerfile" ] && [ ! -f "$destino/.dockerignore" ]; then
+    echo "  Falta en el proyecto generado: .dockerignore" >&2
+    exit 1
+  fi
+  if [ -e "$destino/LICENSE/LICENSE" ]; then
+    echo "  El proyecto generado contiene LICENSE/LICENSE" >&2
+    exit 1
+  fi
+  if [ -e "$destino/.template.config" ]; then
+    echo "  El proyecto generado conserva .template.config" >&2
+    exit 1
+  fi
+  if [ "$nombre" = "ll-nuget" ] && [ ! -f "$destino/.github/workflows/publish.yml" ]; then
+    echo "  Falta en el proyecto generado: .github/workflows/publish.yml" >&2
+    exit 1
+  fi
+
+  # La línea base se comprueba sobre el proyecto generado, no sobre la plantilla:
+  # el CI tiene que ejecutar la revisión de la línea base y la de enlaces, y
+  # todos los workflows tienen que declarar permisos mínimos en la raíz.
+  if [ ! -f "$destino/.github/workflows/ci.yml" ]; then
+    echo "  El proyecto generado no tiene .github/workflows/ci.yml" >&2
+    exit 1
+  fi
+  if ! grep -qE '^[[:space:]]*uses:[[:space:]]*lanuzalorenzo/core/actions/check-linea-base@' "$destino/.github/workflows/ci.yml"; then
+    echo "  El CI generado no ejecuta check-linea-base de core" >&2
+    exit 1
+  fi
+  if ! grep -qE '^[[:space:]]*uses:[[:space:]]*lanuzalorenzo/core/actions/check-links@' "$destino/.github/workflows/ci.yml"; then
+    echo "  El CI generado no ejecuta check-links de core" >&2
+    exit 1
+  fi
+
+  workflows=()
+  while IFS= read -r workflow; do
+    workflows+=("$workflow")
+  done < <(find "$destino/.github/workflows" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print | sort)
+  if [ "${#workflows[@]}" -eq 0 ]; then
+    echo "  El proyecto generado no tiene workflows en .github/workflows" >&2
+    exit 1
+  fi
+  for workflow in "${workflows[@]}"; do
+    # Solo cuenta `permissions:` en la columna 1 (raíz del workflow) y, dentro
+    # de ese bloque, `contents: read`; el `permissions:` de un job va indentado.
+    if ! awk '
+      { sub(/\r$/, "") }
+      BEGIN { raiz = 0; permisos = 0; contents = 0 }
+      /^[^[:space:]#]/ {
+        raiz = 0
+        if ($0 ~ /^permissions:[[:space:]]*(#.*)?$/) {
+          raiz = 1
+          permisos = 1
+          next
+        }
+      }
+      raiz && /^[[:space:]]+contents:[[:space:]]*["'\'']?read["'\'']?[[:space:]]*(#.*)?$/ {
+        contents = 1
+      }
+      END { exit !(permisos && contents) }
+    ' "$workflow"; then
+      echo "  El workflow generado no declara permissions de raíz con contents: read: $(basename "$workflow")" >&2
+      exit 1
+    fi
+  done
 
   # La cabecera del README apunta a un archivo que tiene que viajar con la plantilla.
   while IFS= read -r ruta; do
@@ -84,6 +467,17 @@ for plantilla in "$raiz"/templates/*; do
       echo "  El CI generado no comprueba que el contenedor no ejecuta como root" >&2
       exit 1
     fi
+  fi
+
+  # La revisión de dependencias no puede fallar en la PR que crea el
+  # repositorio: se condiciona a que la base tenga manifiestos y se prueba la
+  # condición con el propio paso del CI generado.
+  if grep -qE "^[[:space:]]*uses:[[:space:]]*actions/dependency-review-action@" "$destino/.github/workflows/ci.yml"; then
+    if ! grep -qE "^[[:space:]]*if:[[:space:]]*steps\.base\.outputs\.hay-grafo[[:space:]]*==[[:space:]]*'true'" "$destino/.github/workflows/ci.yml"; then
+      echo "  La revisión de dependencias no está condicionada al grafo de la base" >&2
+      exit 1
+    fi
+    probar_condicion_dependencias "$destino/.github/workflows/ci.yml"
   fi
 
   # La API generada arranca con Kestrel y no debe anunciarse en la cabecera Server;
