@@ -46,7 +46,7 @@ Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`
 |---|---|---|
 | `permisos-workflow` | Pendiente | `permissions: contents: read` en la raíz de `.github/workflows/ci.yml` y `.github/workflows/publish.yml`, escritura solo en los jobs de análisis y en el de publicación; falta el primer run del repositorio generado que lo demuestre. |
 | `secretos` | Pendiente | job «Detección de secretos (historial completo)» con Gitleaks y `fetch-depth: 0` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
-| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `lanuzalorenzo/core/actions/sast@v1.8` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `lanuzalorenzo/core/actions/sast@v1.11` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `sca` | Pendiente | job «Dependencias (Trivy)» con `lanuzalorenzo/core/actions/scan` sobre el sistema de archivos en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `enlaces` | Pendiente | job «Enlaces relativos» con `lanuzalorenzo/core/actions/check-links` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `dependabot` | Pendiente | `.github/dependabot.yml` cubre NuGet y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y menor; falta el primer run del repositorio generado que lo demuestre. |
