@@ -178,7 +178,14 @@ La plantilla ya trae la sección y los dos jobs que la comprueban; el repositori
       - uses: lanuzalorenzo/core/actions/check-links@v1.11
 ```
 
-Mientras el primer pipeline no esté en verde, los controles que dependen de él quedan `Pendiente`. Cuando lo esté, se pasan a `Validado` con el `run` o la PR en la evidencia y se repite la comprobación; `Parcial` es para lo diseñado que todavía no se ha ejecutado en ese repositorio, y no se disfraza de `Validado`. Así quedó la tabla en el recorrido de esta guía, con el run del primer PR:
+Mientras el primer pipeline no esté en verde, los controles que dependen de él quedan `Pendiente`. Cuando el primer run termina en verde, no se editan las filas a mano: se ejecuta el modo de promoción de `verify-template.sh` sobre el `AGENTS.md` del repositorio generado con la URL del run:
+
+```bash
+./scripts/verify-template.sh --promover-run \
+  https://github.com/OWNER/REPO/actions/runs/ID ruta/al/AGENTS.md
+```
+
+El modo exige que el run haya terminado en `success`, que corresponda a `.github/workflows/ci.yml` y que el job que demuestra cada control esté en `success`; si el run no está en verde, falta un job o quedó `skipped`, no toca el archivo. Promueve a `Validado` solo las filas que ese run demuestra (`permisos-workflow` con el job `Línea base`, `secretos`, `sast`, `sca` —y el job de contenedor cuando la fila lo menciona—, `contenedor`, `enlaces`, y `cabeceras`/`salud` de la API cuando la fila cita `HealthTests` y pasa el job de compilación y pruebas), conserva la evidencia y añade el enlace al run. En `cabeceras` y `salud` de la API ese job demuestra lo que cubre `HealthTests`; la ausencia de la cabecera `Server` se comprueba fuera del repositorio generado con `verify-template.sh`, no en el CI del repositorio generado. No promueve `dependabot` (necesita el run del auto-merge con una PR real), `main` (ruleset) ni los controles pendientes de autenticación, tenant o pruebas que el CI no ejecuta. Necesita `gh` autenticado o `GH_TOKEN`, y `python3`. `Parcial` es para lo diseñado que todavía no se ha ejecutado en ese repositorio, y no se disfraza de `Validado`. Así quedó la tabla en el recorrido de esta guía, con el run del primer PR:
 
 | Id | Estado | Evidencia |
 |---|---|---|
@@ -238,9 +245,9 @@ gh pr create --base main --fill
 gh pr merge --squash --delete-branch
 ```
 
-Con el run de la PR en la mano se cierra el círculo: la sección `## Línea base` pasa a `Validado` donde tenga evidencia, se enlaza el run o la PR y se repite hasta que `check-linea-base` no tenga hallazgos. Ese run es lo que separa «genera y compila» de «el CI funciona»; sin él, la pieza es **Parcial**.
+Con el run de la PR en la mano se cierra el círculo: se ejecuta `./scripts/verify-template.sh --promover-run <url-del-run> ruta/al/AGENTS.md`, la sección `## Línea base` pasa a `Validado` donde el run lo demuestra con el enlace en la evidencia y se repite hasta que `check-linea-base` no tenga hallazgos. Ese run es lo que separa «genera y compila» de «el CI funciona»; sin él, la pieza es **Parcial**.
 
-La revisión de dependencias compara la PR con el grafo de la rama base. En la PR que crea el repositorio, la base solo tiene el README inicial y todavía no hay grafo: el job falla con un 403 que no viene del código. Se deja constancia, se fusiona el esqueleto con los demás checks en verde y la revisión se ejercita en la PR siguiente. No se desactiva el job ni se hace un push directo a `main` para evitarlo.
+La revisión de dependencias compara la PR con el grafo de la rama base. En la PR que crea el repositorio, la base solo tiene el README inicial y todavía no hay grafo: la acción falla con un 403 que no viene del código. El workflow comprueba si la base tiene manifiestos (`*.csproj`, `Directory.Packages.props` o `packages.lock.json`); si no los tiene, omite el paso de revisión y lo deja anotado en el resumen del job, y la revisión se ejercita en la PR siguiente. El resto de checks corre igual. No se desactiva el job ni se hace un push directo a `main` para evitarlo.
 
 ## 6. Convierte el recorrido en plantilla
 
@@ -286,7 +293,7 @@ El contenido generado va en la raíz de la carpeta, no dentro de una subcarpeta.
 gitleaks detect --source . --redact --verbose --exit-code 2
 ```
 
-El recorrido instala también `ll-api`, así que necesita `GH_PACKAGES_TOKEN` exportado, como en el [`README`](../README.md) §Uso. El script recorre todas las plantillas: instala cada una en un directorio temporal, genera un proyecto, restaura, compila, prueba, comprueba el formato, verifica que el CI generado ejecuta `sast` y `scan` —y, cuando hay `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, arranca la API y verifica que `/health` no publica `Server`, y empaqueta lo que se declare publicable.
+El recorrido instala también `ll-api`, así que necesita `GH_PACKAGES_TOKEN` exportado, como en el [`README`](../README.md) §Uso. El script empaqueta cada plantilla en un `.nupkg` local y la instala desde ese paquete —sin publicarlo en ningún feed ni publicar las plantillas como paquete, según el [ADR 0003](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/adr/0003-plantillas-fuera-del-repositorio.md)—, genera un proyecto, comprueba que conserva la línea base y no arrastra `.template.config`, restaura, compila, prueba, comprueba el formato, verifica que el CI generado ejecuta `sast`, `scan`, `check-linea-base` y `check-links` —y, cuando hay `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, comprueba que todos los workflows generados declaran `permissions` de raíz con `contents: read`, comprueba con el propio paso del CI que la revisión de dependencias se omite cuando la rama base no tiene manifiestos y se ejecuta cuando la base tiene `.csproj`, `Directory.Packages.props` o `packages.lock.json`, arranca la API y verifica que `/health` no publica `Server`, y empaqueta lo que se declare publicable.
 
 Una plantilla que no puede generar, compilar y probar un proyecto no se publica. Y un recorrido verde en local no demuestra que el CI funcione: eso solo lo dice una ejecución real en un repositorio generado.
 
