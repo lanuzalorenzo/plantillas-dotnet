@@ -199,7 +199,28 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v7
 
+      # En la PR que crea el repositorio la rama base solo tiene el README y
+      # todavía no hay grafo de dependencias: la acción falla con un 403 ajeno
+      # al código. Se omite la revisión hasta que la base tenga manifiestos.
+      - name: Comprobar si la rama base tiene dependencias
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        id: base
+        run: |
+          # Si la base no es alcanzable el paso falla a propósito: sin ella no
+          # se puede afirmar que no haya manifiestos y omitir la revisión la
+          # relajaría.
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          archivos="$(git ls-tree -r --name-only "$BASE_SHA")"
+          if grep -qE '\.csproj$|(^|/)(Directory\.Packages\.props|packages\.lock\.json)$' <<< "$archivos"; then
+            echo "hay-grafo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay-grafo=false" >> "$GITHUB_OUTPUT"
+            echo "La rama base aún no tiene dependencias: se omite la revisión en esta PR." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Revisar cambios de dependencias
+        if: steps.base.outputs.hay-grafo == 'true'
         uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high

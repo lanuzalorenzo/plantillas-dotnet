@@ -47,6 +47,7 @@ Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`
 | `sca` | Pendiente | job «Dependencias (Trivy)» con `lanuzalorenzo/core/actions/scan` sobre el sistema de archivos y job «Contenedor (hardening y escaneo)» con el `scan` sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `dependabot` | Pendiente | `.github/dependabot.yml` cubre NuGet, Docker y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y menor; falta el primer run del repositorio generado que lo demuestre. |
 | `contenedor` | Pendiente | job «Contenedor (hardening y escaneo)»: `container-publish`, comprobación de UID distinto de 0 y Trivy sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `enlaces` | Pendiente | job «Enlaces relativos» con `lanuzalorenzo/core/actions/check-links` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `main` | Pendiente | El repositorio generado debe aplicar `regla-rama` con pull request y los checks obligatorios; la plantilla no crea el ruleset. |
 
 ## Commits

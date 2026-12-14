@@ -55,11 +55,18 @@ jobs:
 
       - name: Generar la plantilla
         run: |
-          dotnet new install ./templates/ll-blazor
-          dotnet new ll-blazor -n SampleWeb -o /tmp/sample-web
+          trabajo="$(mktemp -d)"
+          echo "TEMPLATE_WORKDIR=$trabajo" >> "$GITHUB_ENV"
+          definicion="templates/ll-blazor/.template.config/template.json"
+          id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["identity"])' "$definicion")"
+          short="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["shortName"])' "$definicion")"
+          paquete="$(./scripts/empaquetar-plantilla.sh templates/ll-blazor "$trabajo/paquete")"
+          dotnet new install "$paquete"
+          trap 'dotnet new uninstall "$id" >/dev/null 2>&1 || true' EXIT
+          dotnet new "$short" -n SampleWeb -o "$trabajo/sample-web"
 
       - name: Construir la imagen
-        run: docker build -t sample-web /tmp/sample-web
+        run: docker build -t sample-web "$TEMPLATE_WORKDIR/sample-web"
 
       - name: Comprobar que el contenedor no ejecuta como root
         run: |
