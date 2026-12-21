@@ -43,7 +43,7 @@ Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`
 | `cabeceras` | Parcial | `nginx.conf` añade `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`; el CI construye la imagen pero no mide las cabeceras. |
 | `permisos-workflow` | Pendiente | `permissions: contents: read` en la raíz de `.github/workflows/ci.yml`, escritura solo en los jobs de análisis y contenedor; falta el primer run del repositorio generado que lo demuestre. |
 | `secretos` | Pendiente | job «Detección de secretos (historial completo)» con Gitleaks y `fetch-depth: 0` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
-| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `lanuzalorenzo/core/actions/sast@v1.11` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
+| `sast` | Pendiente | job «Análisis estático (CodeQL)» con `lanuzalorenzo/core/actions/sast@v1.12` en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `sca` | Pendiente | job «Dependencias (Trivy)» con `lanuzalorenzo/core/actions/scan` sobre el sistema de archivos y job «Contenedor (hardening y escaneo)» con el `scan` sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
 | `dependabot` | Pendiente | `.github/dependabot.yml` cubre NuGet, Docker y GitHub Actions; `.github/workflows/dependabot-auto-merge.yml` fusiona parche y menor; falta el primer run del repositorio generado que lo demuestre. |
 | `contenedor` | Pendiente | job «Contenedor (hardening y escaneo)»: `container-publish`, comprobación de UID distinto de 0 y Trivy sobre la imagen en `.github/workflows/ci.yml`; falta el primer run del repositorio generado que lo demuestre. |
@@ -52,6 +52,6 @@ Los identificadores y el criterio son los de [`shared-dotnet/docs/linea-base.md`
 
 ## Commits
 
-Formato: `type(scope): imperative summary in English`. Scopes: `web`, `ci`, `tests`, `docs`, `repo`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
+Formato: `type(scope): imperative summary in English`. Scopes: `web`, `ci`, `tests`, `docs`, `deps`, `repo`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Asunto imperativo, conciso y en inglés. El título de la PR y el commit de squash siguen el mismo formato; Dependabot se normaliza a `chore(deps): bump ...`.
 
 Los cambios entran por rama y pull request: `main` exige PR y los checks del pipeline.

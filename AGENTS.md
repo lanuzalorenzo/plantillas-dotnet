@@ -8,8 +8,8 @@ Plantillas de `dotnet new` que crean repositorios con la línea base del portfol
 - `docs/guia-de-plantillas.md`: el procedimiento para crear un proyecto seguro y convertirlo en plantilla.
 - `assets/iconos/`: icono del repositorio y, dentro de cada plantilla, el suyo, con los valores en línea.
 - `scripts/empaquetar-plantilla.sh`: empaqueta una plantilla en un `.nupkg` local para consumirla como la consume `dotnet new`, sin publicarlo en ningún feed.
-- `scripts/verify-template.sh`: empaqueta cada plantilla en un `.nupkg` local y la instala desde el paquete, genera el proyecto, restaura, compila, prueba, verifica el formato, comprueba que conserva la línea base y no arrastra `.template.config`, comprueba que el CI generado ejecuta `sast`, `scan`, `check-linea-base` y `check-links` —y, con `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, comprueba que todos los workflows generados declaran `permissions` de raíz con `contents: read`, comprueba con el paso del CI que la revisión de dependencias se omite cuando la rama base no tiene manifiestos y se ejecuta cuando tiene `.csproj`, `Directory.Packages.props` o `packages.lock.json`, comprueba que la API generada no publica la cabecera `Server` y empaqueta lo publicable. Con `--promover-run <url-del-run> [AGENTS.md]`, lee un run real de un repositorio generado y promueve a `Validado` solo las filas de `## Línea base` que ese run demuestra, con el enlace del run en la evidencia.
-- `.github/workflows/`: CI del repositorio y flujo de auto-merge de Dependabot.
+- `scripts/verify-template.sh`: empaqueta cada plantilla en un `.nupkg` local y la instala desde el paquete, genera el proyecto, restaura, compila, prueba, verifica el formato, comprueba que conserva la línea base y no arrastra `.template.config`, comprueba que el CI generado ejecuta `sast`, `scan`, `check-linea-base` y `check-links`, que el workflow de formato de commits llama a `commit-format` y publica su check —y, con `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, comprueba que todos los workflows generados declaran `permissions` de raíz con `contents: read`, comprueba con el paso del CI que la revisión de dependencias se omite cuando la rama base no tiene manifiestos y se ejecuta cuando tiene `.csproj`, `Directory.Packages.props` o `packages.lock.json`, comprueba que la API generada no publica la cabecera `Server` y empaqueta lo publicable. Con `--promover-run <url-del-run> [AGENTS.md]`, lee un run real de un repositorio generado y promueve a `Validado` solo las filas de `## Línea base` que ese run demuestra, con el enlace del run en la evidencia.
+- `.github/workflows/`: CI del repositorio, formato de commits (`commit-format.yml`) y flujo de auto-merge de Dependabot; las plantillas incluyen el mismo workflow `commit-format.yml`.
 
 ## Reglas
 
@@ -35,7 +35,7 @@ El CI ejecuta el mismo recorrido y escanea secretos con la acción de `core`. Un
 
 ## Commits
 
-Formato: `type(scope): imperative summary in English`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Scopes: `template`, `ci`, `docs`, `repo`.
+Formato: `type(scope): imperative summary in English`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Scopes: `template`, `ci`, `docs`, `deps`, `repo`. Asunto imperativo, conciso y en inglés. El título de la PR y el commit de squash siguen el mismo formato; Dependabot se normaliza a `chore(deps): bump ...`.
 
 Los cambios entran por rama y pull request. `main` exige los checks del repositorio y rama actualizada; no hagas push directo.
 

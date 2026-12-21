@@ -343,7 +343,7 @@ for plantilla in "$raiz"/templates/*; do
   # El proyecto generado desde el paquete conserva los archivos ocultos y de la
   # línea base (y .dockerignore si hay Dockerfile), la licencia en la raíz y no
   # arrastra la definición de plantilla.
-  for obligatorio in ".editorconfig" ".gitignore" ".github/dependabot.yml" ".github/workflows/ci.yml" ".github/workflows/dependabot-auto-merge.yml" "LICENSE"; do
+  for obligatorio in ".editorconfig" ".gitignore" ".github/dependabot.yml" ".github/workflows/ci.yml" ".github/workflows/commit-format.yml" ".github/workflows/dependabot-auto-merge.yml" "LICENSE"; do
     if [ ! -f "$destino/$obligatorio" ]; then
       echo "  Falta en el proyecto generado: $obligatorio" >&2
       exit 1
@@ -379,6 +379,14 @@ for plantilla in "$raiz"/templates/*; do
   fi
   if ! grep -qE '^[[:space:]]*uses:[[:space:]]*lanuzalorenzo/core/actions/check-links@' "$destino/.github/workflows/ci.yml"; then
     echo "  El CI generado no ejecuta check-links de core" >&2
+    exit 1
+  fi
+  if ! grep -qE '^[[:space:]]*uses:[[:space:]]*lanuzalorenzo/core/actions/commit-format@' "$destino/.github/workflows/commit-format.yml"; then
+    echo "  El workflow de formato de commits no llama a commit-format de core" >&2
+    exit 1
+  fi
+  if ! grep -qE '^[[:space:]]*name:[[:space:]]*Commit format[[:space:]]*$' "$destino/.github/workflows/commit-format.yml"; then
+    echo "  El workflow de formato de commits no publica el check Commit format" >&2
     exit 1
   fi
 

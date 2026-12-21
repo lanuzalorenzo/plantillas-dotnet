@@ -166,7 +166,7 @@ La plantilla ya trae la sección y los dos jobs que la comprueban; el repositori
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: lanuzalorenzo/core/actions/check-linea-base@v1.11
+      - uses: lanuzalorenzo/core/actions/check-linea-base@v1.12
 
   check-links:
     name: Enlaces relativos
@@ -175,7 +175,7 @@ La plantilla ya trae la sección y los dos jobs que la comprueban; el repositori
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: lanuzalorenzo/core/actions/check-links@v1.11
+      - uses: lanuzalorenzo/core/actions/check-links@v1.12
 ```
 
 Mientras el primer pipeline no esté en verde, los controles que dependen de él quedan `Pendiente`. Cuando el primer run termina en verde, no se editan las filas a mano: se ejecuta el modo de promoción de `verify-template.sh` sobre el `AGENTS.md` del repositorio generado con la URL del run:
