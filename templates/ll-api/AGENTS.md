@@ -8,6 +8,15 @@ API empresarial en .NET 10 creada desde la plantilla `ll-api`. Este archivo cubr
 - Toda decisión estructural se documenta como ADR; el primero se crea al tomar la primera decisión que lo merezca.
 - `Directory.Build.props` fija la configuración común de compilación y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten `Nullable`, `ImplicitUsings` ni `Version`.
 
+## Código
+
+Se aplica la guía pública [Convenciones de código](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/convenciones-de-codigo.md):
+
+- **DDD pragmático:** invariantes en `Domain`, casos de uso y puertos en `Application`, adaptadores en `Infrastructure` y composición en el host; sin MediatR, AutoMapper, CQRS genérico ni repositorio genérico sin ADR. Las pruebas de arquitectura bloquean las dependencias prohibidas entre capas.
+- **SOLID y TDD:** dependencias por constructor, interfaces pequeñas del consumidor, composición frente a herencia y opciones validadas al arrancar; cada cambio de comportamiento empieza por una prueba que falla por la razón esperada, con dobles y sin red ni esperas en dominio y aplicación.
+- **Código limpio y errores:** nombres que dicen intención, funciones pequeñas, retorno temprano y sin código muerto; el borde valida y devuelve `ProblemDetails`; excepciones solo para invariantes rotas y sin capturar `Exception` genérica.
+- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
+
 ## Seguridad
 
 - Security by Design y OWASP API Security Top 10.

@@ -10,7 +10,8 @@ API empresarial en .NET 10 con la línea base del portfolio: arquitectura por ca
 - `src/CompanyApi.Application`: casos de uso y puertos. Solo depende de `Domain`.
 - `src/CompanyApi.Infrastructure`: adaptadores. Depende de `Application` y `Domain`.
 - `src/CompanyApi.Api`: host mínimo; compone los servicios y expone los endpoints.
-- `tests/CompanyApi.Tests`: pruebas de contrato HTTP.
+- `tests/CompanyApi.Tests`: pruebas de contrato HTTP y de arquitectura de capas.
+- `Directory.Build.props` y `Directory.Packages.props`: compilación común, auditoría que falla ante cualquier vulnerabilidad conocida (`NU1901`–`NU1904`) y una sola versión por paquete.
 
 La regla de dependencias es `Domain ← Application ← Infrastructure ← Api`. No la debilites.
 

@@ -12,9 +12,22 @@ public sealed class ApiClient(HttpClient http)
 
         await using var contenido = await respuesta.Content.ReadAsStreamAsync(cancellationToken);
         using var documento = await JsonDocument.ParseAsync(contenido, cancellationToken: cancellationToken);
+        var raiz = documento.RootElement;
+        if (raiz.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException("La respuesta de la API no es un objeto JSON.");
+        }
 
-        return documento.RootElement.TryGetProperty("mensaje", out var mensaje)
-            ? mensaje.GetString()
-            : null;
+        if (!raiz.TryGetProperty("mensaje", out var mensaje) || mensaje.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (mensaje.ValueKind != JsonValueKind.String)
+        {
+            throw new JsonException("El campo «mensaje» de la API no es una cadena.");
+        }
+
+        return mensaje.GetString();
     }
 }

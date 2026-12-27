@@ -17,6 +17,15 @@ Biblioteca .NET 10 publicable como paquete NuGet, creada desde la plantilla `ll-
 - Sin secretos versionados: la publicación usa `GITHUB_TOKEN` y el consumidor, un token con `read:packages`.
 - La versión se fija con `VersionPrefix` o con la etiqueta. `--skip-duplicate` evita republicar una versión existente.
 
+## Código
+
+Se aplica la guía pública [Convenciones de código](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/convenciones-de-codigo.md):
+
+- **SOLID y API pequeña:** interfaces pequeñas del consumidor, dependencias por constructor, composición frente a herencia y opciones validadas al arrancar; sin estado estático mutable ni service locator.
+- **TDD y pruebas:** cada cambio de comportamiento empieza por una prueba que falla por la razón esperada; dominio y lógica con dobles, sin red ni esperas reales; un control nuevo entra con su prueba.
+- **Código limpio y errores:** nombres que dicen intención, funciones pequeñas, retorno temprano y sin código muerto; excepciones solo para invariantes rotas y sin capturar `Exception` genérica; los errores explican el motivo sin filtrar datos internos.
+- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
+
 ## Verificación
 
 ```bash
@@ -28,7 +37,7 @@ dotnet pack CompanyPackage.slnx -c Release --no-build
 gitleaks detect --source . --redact --verbose --exit-code 2
 ```
 
-La compilación, las pruebas, el formato, los secretos, el análisis estático y el escaneo de dependencias se ejecutan con las acciones compartidas de `core` desde `.github/workflows/ci.yml`. La publicación del SARIF exige un repositorio público o GitHub Advanced Security; en un repositorio privado sin GHAS, `sast` y `sca` fallan al subir los hallazgos.
+La compilación, las pruebas, el formato, los secretos, el análisis estático y el escaneo de dependencias se ejecutan con las acciones compartidas de `core` desde `.github/workflows/ci.yml`. La publicación del SARIF solo corre con el repositorio público; en privado el análisis y el escaneo siguen corriendo y solo se omite la publicación.
 
 **Definición de cambio listo:** los seis comandos anteriores sin fallos y el pipeline en verde, sin bypass.
 

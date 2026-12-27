@@ -10,7 +10,7 @@ Biblioteca .NET 10 publicable como paquete NuGet, creada con la línea base del 
 
 - `src/CompanyPackage`: biblioteca empaquetable. El paquete toma el nombre del proyecto.
 - `tests/CompanyPackage.Tests`: pruebas de la biblioteca.
-- `Directory.Build.props` y `Directory.Packages.props`: configuración común, versión y una sola versión por paquete.
+- `Directory.Build.props` y `Directory.Packages.props`: compilación común, versión, una sola versión por paquete y auditoría que falla ante cualquier vulnerabilidad conocida (`NU1901`–`NU1904`).
 - `.github/workflows/ci.yml`: restaura, compila, verifica el formato, prueba y empaqueta.
 - `.github/workflows/publish.yml`: publica el paquete en GitHub Packages al hacer push de una etiqueta `vX.Y.Z`.
 
@@ -55,6 +55,6 @@ gitleaks detect --source . --redact --verbose --exit-code 2
 
 El CI usa las acciones de [`core`](https://github.com/lanuzalorenzo/core): compila, prueba, verifica el formato y empaqueta con `dotnet`, escanea secretos con Gitleaks sobre el historial completo, analiza el código con CodeQL y escanea las dependencias con Trivy. El paquete no es una imagen: no hay contenedor que construir ni escanear.
 
-La publicación del SARIF exige un repositorio público o GitHub Advanced Security: en un repositorio privado sin GHAS, los trabajos `sast` y `sca` fallan al subir los hallazgos.
+La publicación del SARIF solo corre con el repositorio público; en privado el análisis y el escaneo siguen corriendo y solo se omite la publicación.
 
 Licencia: MIT.

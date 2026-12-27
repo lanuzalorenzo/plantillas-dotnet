@@ -24,6 +24,15 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v7
 
+      - name: Descargar la capa de identidad
+        uses: lanuzalorenzo/core/actions/identidad@v1.12
+        with:
+          version: identidad-v2.2.1
+          destino: _identidad
+
+      - name: Preparar recursos de identidad
+        run: bash scripts/preparar-identidad.sh
+
       - name: Comprobar la versión de plataforma
         uses: lanuzalorenzo/core/actions/check-platform@v1.12
 
@@ -79,6 +88,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+      # permissions no admite expresiones: el permiso se declara también en
+      # privado; la acción solo publica el SARIF cuando el repositorio es público.
       security-events: write
     steps:
       - name: Checkout del repositorio
@@ -95,6 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # permissions no admite expresiones: el permiso se declara también en
+      # privado; la acción solo publica el SARIF cuando el repositorio es público.
       security-events: write
     steps:
       - name: Checkout del repositorio
@@ -115,6 +128,7 @@ jobs:
         with:
           scan-type: fs
           scan-ref: .
+          upload: ${{ github.event.repository.visibility == 'public' }}
 
   container-security:
     name: Contenedor (hardening y escaneo)
@@ -122,10 +136,21 @@ jobs:
     needs: [ build-and-test ]
     permissions:
       contents: read
+      # permissions no admite expresiones: el permiso se declara también en
+      # privado; la acción solo publica el SARIF cuando el repositorio es público.
       security-events: write
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v7
+
+      - name: Descargar la capa de identidad
+        uses: lanuzalorenzo/core/actions/identidad@v1.12
+        with:
+          version: identidad-v2.2.1
+          destino: _identidad
+
+      - name: Preparar recursos de identidad
+        run: bash scripts/preparar-identidad.sh
 
       - name: Construir la imagen
         id: image
@@ -148,3 +173,4 @@ jobs:
         with:
           scan-type: image
           image-ref: ${{ steps.image.outputs.tag }}
+          upload: ${{ github.event.repository.visibility == 'public' }}

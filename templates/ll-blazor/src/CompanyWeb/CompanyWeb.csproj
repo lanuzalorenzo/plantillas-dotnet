@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- blazor.webassembly.js importa `./dotnet.js` con nombre fijo; el servidor estático no reescribe alias. -->
+    <WasmFingerprintDotnetJs>false</WasmFingerprintDotnetJs>
   </PropertyGroup>
 
   <ItemGroup>

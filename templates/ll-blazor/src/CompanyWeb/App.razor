@@ -1,13 +1,16 @@
 <Router AppAssembly="@typeof(Program).Assembly">
   <Found Context="routeData">
     <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-    <FocusOnNavigate RouteData="@routeData" Selector="h1" />
   </Found>
   <NotFound>
     <LayoutView Layout="@typeof(MainLayout)">
-      <PageTitle>No encontrado</PageTitle>
-      <h1>No encontrado</h1>
-      <p>No hay nada en esta dirección.</p>
+      <PageTitle>Página no encontrada — Lorenzo Lanuza</PageTitle>
+      <div class="section-wrap vista vista-con-pie">
+        <h1>Página no encontrada</h1>
+        <p>No hay ninguna página en esta dirección. Vuelve al inicio para seguir en CompanyWeb.</p>
+        <p><a class="button button-light" href="/">Volver al inicio</a></p>
+      </div>
     </LayoutView>
   </NotFound>
 </Router>
+<FocoContenido />
