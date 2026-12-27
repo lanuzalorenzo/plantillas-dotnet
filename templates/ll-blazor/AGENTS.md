@@ -16,6 +16,15 @@ Aplicación Blazor WebAssembly en .NET 10 creada desde la plantilla `ll-blazor`.
 - La API debe permitir el origen de la aplicación en su lista de CORS; no se relaja la denegación por defecto de la API para que la web cargue.
 - Pruebas en `tests/CompanyWeb.Tests` para cualquier cambio de comportamiento del cliente.
 
+## Interfaz
+
+Estado de la interfaz: **Parcial**. La plantilla todavía no descarga la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/main/identidad) (etiqueta `identidad-vX.Y.Z`) ni incluye un `DESIGN.md`; el CSS base usa `system-ui`, `color-scheme: light dark` y valores sueltos, sin los tokens de marca. Al abrir o cambiar una pantalla se aplica esta regla y lo que falte se declara **Parcial** hasta completarlo.
+
+- La aplicación debe seguir la identidad visual del portfolio —paleta, tipografía, espacio, forma, estados, foco y copy— consumida de `core/identidad` por etiqueta fijada. La especificación de interfaz y los valores concretos se escriben en el `AGENTS.md` o `DESIGN.md` del repositorio generado, con valores en línea o consumiendo la capa pública por etiqueta fijada. No se inventan hex, tipografía, componentes ni estados fuera de la marca.
+- Toda pantalla nueva o cambio de interfaz se especifica por escrito antes de programar: estructura, jerarquía, estados —carga, vacío, error con reintento, éxito—, foco, objetivo táctil y comportamiento adaptable.
+- No se añade un hex ni un acento nuevos. Las diferencias entre web y móvil son de plataforma y renderizado, no de identidad; si hay varios clientes, el cambio va en el mismo lote y lo pendiente queda **Parcial**.
+- Se comprueba sobre captura o medición real a 320, 375, 768, 1024 y 1440 px. La lectura del CSS o del XAML no aprueba un layout; sin medición el cambio queda **Parcial**.
+
 ## Verificación
 
 ```bash
