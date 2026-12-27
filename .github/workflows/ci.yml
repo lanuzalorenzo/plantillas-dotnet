@@ -64,9 +64,18 @@ jobs:
           dotnet new install "$paquete"
           trap 'dotnet new uninstall "$id" >/dev/null 2>&1 || true' EXIT
           dotnet new "$short" -n SampleWeb -o "$trabajo/sample-web"
+          (cd "$trabajo/sample-web" && bash scripts/identidad.sh)
 
       - name: Construir la imagen
         run: docker build -t sample-web "$TEMPLATE_WORKDIR/sample-web"
+
+      - name: Comprobar los recursos de identidad en la imagen
+        run: |
+          docker run --rm --entrypoint sh sample-web -c '
+            test -s /usr/share/nginx/html/_identidad/identidad.css
+            test -s /usr/share/nginx/html/_identidad/menu.js
+            test -s /usr/share/nginx/html/_identidad/marca-tile.svg
+          '
 
       - name: Comprobar que el contenedor no ejecuta como root
         run: |

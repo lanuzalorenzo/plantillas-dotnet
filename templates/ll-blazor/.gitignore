@@ -42,3 +42,7 @@ Thumbs.db
 # Generated IaC output and security reports
 infra/main.json
 trivy-*.sarif
+
+# Capa de identidad descargada desde core con scripts/identidad.sh.
+/_identidad/
+src/CompanyWeb/wwwroot/_identidad/

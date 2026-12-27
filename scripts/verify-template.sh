@@ -327,6 +327,263 @@ probar_condicion_dependencias() {
   echo "  Revisión de dependencias condicionada al grafo de la base"
 }
 
+# La configuración de compilación, paquetes y convenciones vive en la raíz del
+# proyecto generado; ningún .csproj puede repetirla ni fijar Version.
+comprobar_configuracion_centralizada() {
+  local destino="$1"
+  python3 - "$destino" <<'PY'
+import pathlib
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+raiz = pathlib.Path(sys.argv[1])
+errores = []
+
+
+def fallo(mensaje):
+    errores.append(mensaje)
+
+
+def leer_propiedades(archivo):
+    if not archivo.is_file():
+        fallo(f"Falta {archivo.name} en la raíz del proyecto generado")
+        return {}
+    try:
+        arbol = ET.parse(archivo)
+    except ET.ParseError as error:
+        fallo(f"No se pudo leer {archivo.name}: {error}")
+        return {}
+    valores = {}
+    for grupo in arbol.getroot().iter("PropertyGroup"):
+        for propiedad in grupo:
+            valores.setdefault(propiedad.tag, []).append((propiedad.text or "").strip())
+    return valores
+
+
+def exigir_propiedad(valores, archivo, nombre, esperado):
+    actuales = valores.get(nombre, [])
+    if not any(actual.strip().casefold() == esperado.casefold() for actual in actuales):
+        fallo(f"{archivo.name} debe fijar {nombre}={esperado} (actual: {actuales!r})")
+
+
+build = leer_propiedades(raiz / "Directory.Build.props")
+for nombre, esperado in {
+    "TargetFramework": "net10.0",
+    "Nullable": "enable",
+    "ImplicitUsings": "enable",
+    "TreatWarningsAsErrors": "true",
+    "AnalysisLevel": "latest-recommended",
+    "EnforceCodeStyleInBuild": "true",
+    "NuGetAudit": "true",
+    "NuGetAuditMode": "all",
+}.items():
+    exigir_propiedad(build, raiz / "Directory.Build.props", nombre, esperado)
+
+codigos_vulnerabilidad = ("NU1901", "NU1902", "NU1903", "NU1904")
+avisos_como_error = {
+    parte.strip().upper()
+    for valor in build.get("WarningsAsErrors", [])
+    for parte in valor.split(";")
+    if parte.strip()
+}
+faltan = [codigo for codigo in codigos_vulnerabilidad if codigo not in avisos_como_error]
+if faltan:
+    fallo(f"Directory.Build.props debe tratar como error {' y '.join(faltan)}")
+for valor in build.get("WarningsNotAsErrors", []):
+    rebajados = {parte.strip().upper() for parte in valor.split(";") if parte.strip()}
+    for codigo in codigos_vulnerabilidad:
+        if codigo in rebajados:
+            fallo(f"Directory.Build.props no puede rebajar {codigo} de error")
+for etiqueta in ("NoWarn", "NuGetAuditSuppress"):
+    if build.get(etiqueta) or any(
+        elemento.tag == etiqueta
+        for elemento in ET.parse(raiz / "Directory.Build.props").getroot().iter()
+    ):
+        fallo(f"Directory.Build.props no puede suprimir avisos con {etiqueta}")
+
+paquetes = leer_propiedades(raiz / "Directory.Packages.props")
+for nombre in ("ManagePackageVersionsCentrally", "CentralPackageTransitivePinningEnabled"):
+    exigir_propiedad(paquetes, raiz / "Directory.Packages.props", nombre, "true")
+
+editorconfig = raiz / ".editorconfig"
+if not editorconfig.is_file():
+    fallo("Falta .editorconfig en la raíz del proyecto generado")
+else:
+    texto_editorconfig = editorconfig.read_text(encoding="utf-8-sig")
+    if not any(
+        re.match(r"^\s*root\s*=\s*true\s*(?:[#;].*)?$", linea, re.IGNORECASE)
+        for linea in texto_editorconfig.splitlines()
+    ):
+        fallo(".editorconfig debe declarar root = true fuera de comentarios")
+
+agents = raiz / "AGENTS.md"
+guia = "https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/convenciones-de-codigo.md"
+if not agents.is_file():
+    fallo("Falta AGENTS.md en la raíz del proyecto generado")
+elif guia not in agents.read_text(encoding="utf-8"):
+    fallo("AGENTS.md debe enlazar la guía pública de convenciones de código")
+
+prohibidas = {
+    "Nullable",
+    "ImplicitUsings",
+    "TreatWarningsAsErrors",
+    "AnalysisLevel",
+    "EnforceCodeStyleInBuild",
+    "NuGetAudit",
+    "NuGetAuditMode",
+    "WarningsAsErrors",
+    "WarningsNotAsErrors",
+    "ManagePackageVersionsCentrally",
+    "CentralPackageTransitivePinningEnabled",
+    "TargetFramework",
+    "TargetFrameworks",
+    "Version",
+    "VersionPrefix",
+    "VersionSuffix",
+    "VersionOverride",
+    "NoWarn",
+    "NuGetAuditSuppress",
+}
+proyectos = [
+    ruta
+    for ruta in raiz.rglob("*.csproj")
+    if "bin" not in ruta.parts and "obj" not in ruta.parts
+]
+if not proyectos:
+    fallo("El proyecto generado no contiene ningún .csproj")
+for proyecto in proyectos:
+    try:
+        arbol = ET.parse(proyecto)
+    except ET.ParseError as error:
+        fallo(f"No se pudo leer {proyecto.relative_to(raiz)}: {error}")
+        continue
+    relativa = proyecto.relative_to(raiz)
+    for elemento in arbol.getroot().iter():
+        if elemento.tag in prohibidas:
+            fallo(f"{relativa} repite o relaja {elemento.tag}, que pertenece a la configuración centralizada")
+        if elemento.tag == "PackageVersion":
+            fallo(f"{relativa} declara PackageVersion; la versión vive en Directory.Packages.props")
+        for atributo in ("Version", "VersionOverride"):
+            if atributo in elemento.attrib:
+                fallo(f"{relativa} fija {atributo} en {elemento.tag}")
+
+if errores:
+    for error in errores:
+        print(f"  {error}", file=sys.stderr)
+    sys.exit(1)
+
+print("  Configuración centralizada y convenciones en la raíz")
+PY
+}
+
+# La capa de identidad se descarga por la etiqueta fijada y deja solo los tres
+# recursos de uso en wwwroot/_identidad. La versión de identidad.version tiene
+# que coincidir con las referencias del código y del CI antes de ejecutar la
+# descarga, que verifica las huellas del paquete.
+verificar_identidad() {
+  local destino="$1"
+  if [ ! -f "$destino/identidad.version" ]; then
+    if [ -e "$destino/scripts/identidad.sh" ] || [ -e "$destino/scripts/preparar-identidad.sh" ]; then
+      echo "  Hay scripts de identidad sin identidad.version en el proyecto generado" >&2
+      exit 1
+    fi
+    return 0
+  fi
+  python3 - "$destino" <<'PY'
+import pathlib
+import re
+import sys
+
+raiz = pathlib.Path(sys.argv[1])
+archivo_version = raiz / "identidad.version"
+if not archivo_version.is_file():
+    sys.exit("Falta identidad.version en el proyecto generado")
+
+version = archivo_version.read_text(encoding="utf-8").strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    print(f"identidad.version no declara una versión válida: {version!r}", file=sys.stderr)
+    sys.exit(1)
+
+
+def fallo(mensaje):
+    print(mensaje, file=sys.stderr)
+    sys.exit(1)
+
+
+for script in ("scripts/identidad.sh", "scripts/preparar-identidad.sh"):
+    if not (raiz / script).is_file():
+        fallo(f"Falta {script} en el proyecto generado con identidad.version")
+
+indices = list((raiz / "src").glob("*/wwwroot/index.html"))
+if len(indices) != 1:
+    fallo(f"Se esperaba un index.html en src/*/wwwroot y hay {len(indices)}")
+index = indices[0].read_text(encoding="utf-8")
+encontradas = re.findall(r"_identidad/identidad\.css\?v=([0-9.]+)", index)
+if encontradas != [version]:
+    fallo(f"index.html fija identidad.css en {encontradas!r} y identidad.version es {version!r}")
+for recurso in ("_identidad/identidad.css", "css/app.css"):
+    if recurso not in index:
+        fallo(f"index.html no referencia {recurso}")
+if index.index("_identidad/identidad.css") > index.index("css/app.css"):
+    fallo("index.html carga css/app.css antes de _identidad/identidad.css")
+
+menus = list((raiz / "src").glob("*/wwwroot/js/menu-identidad.js"))
+if len(menus) != 1:
+    fallo(f"Se esperaba un menu-identidad.js en src/*/wwwroot/js y hay {len(menus)}")
+encontradas = re.findall(r"_identidad/menu\.js\?v=([0-9.]+)", menus[0].read_text(encoding="utf-8"))
+if encontradas != [version]:
+    fallo(f"menu-identidad.js fija menu.js en {encontradas!r} y identidad.version es {version!r}")
+
+ci = raiz / ".github" / "workflows" / "ci.yml"
+encontradas = re.findall(r"version:\s*identidad-v([0-9.]+)", ci.read_text(encoding="utf-8"))
+if not encontradas or any(v != version for v in encontradas):
+    fallo(f"ci.yml fija la capa en {encontradas!r} y identidad.version es {version!r}")
+
+for documento in ("DESIGN.md", "README.md", "AGENTS.md"):
+    ruta = raiz / documento
+    if not ruta.is_file():
+        continue
+    texto = ruta.read_text(encoding="utf-8")
+    for encontrada in re.findall(r"(?<![0-9.])\d+\.\d+\.\d+(?![0-9.])", texto):
+        if encontrada != version:
+            fallo(f"{documento} cita la versión {encontrada} y identidad.version es {version}")
+PY
+
+  bash "$destino/scripts/identidad.sh"
+  local version
+  version="$(tr -d '[:space:]' < "$destino/identidad.version")"
+  if [ ! -f "$destino/_identidad/VERSION" ] || [ "$(tr -d '[:space:]' < "$destino/_identidad/VERSION")" != "$version" ]; then
+    echo "  La capa descargada no declara la versión $version" >&2
+    exit 1
+  fi
+
+  local directorios=()
+  while IFS= read -r directorio; do
+    directorios+=("$directorio")
+  done < <(find "$destino/src" -type d -path '*/wwwroot/_identidad' -print)
+  if [ "${#directorios[@]}" -ne 1 ]; then
+    echo "  Se esperaba un único wwwroot/_identidad en el proyecto generado" >&2
+    exit 1
+  fi
+
+  local ficheros=()
+  while IFS= read -r fichero; do
+    ficheros+=("$fichero")
+  done < <(find "${directorios[0]}" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
+  if [ "${#ficheros[@]}" -ne 3 ] || [ "${ficheros[0]}" != "identidad.css" ] || [ "${ficheros[1]}" != "marca-tile.svg" ] || [ "${ficheros[2]}" != "menu.js" ]; then
+    echo "  wwwroot/_identidad no contiene solo identidad.css, menu.js y marca-tile.svg: ${ficheros[*]}" >&2
+    exit 1
+  fi
+  for fichero in "${ficheros[@]}"; do
+    if ! cmp -s "$destino/_identidad/$fichero" "${directorios[0]}/$fichero"; then
+      echo "  El recurso copiado no coincide con el paquete: $fichero" >&2
+      exit 1
+    fi
+  done
+  echo "  Capa de identidad $version descargada y preparada"
+}
+
 for plantilla in "$raiz"/templates/*; do
   [ -d "$plantilla" ] || continue
 
@@ -343,12 +600,13 @@ for plantilla in "$raiz"/templates/*; do
   # El proyecto generado desde el paquete conserva los archivos ocultos y de la
   # línea base (y .dockerignore si hay Dockerfile), la licencia en la raíz y no
   # arrastra la definición de plantilla.
-  for obligatorio in ".editorconfig" ".gitignore" ".github/dependabot.yml" ".github/workflows/ci.yml" ".github/workflows/commit-format.yml" ".github/workflows/dependabot-auto-merge.yml" "LICENSE"; do
+  for obligatorio in ".editorconfig" ".gitignore" ".github/dependabot.yml" ".github/workflows/ci.yml" ".github/workflows/commit-format.yml" ".github/workflows/dependabot-auto-merge.yml" "AGENTS.md" "Directory.Build.props" "Directory.Packages.props" "LICENSE"; do
     if [ ! -f "$destino/$obligatorio" ]; then
       echo "  Falta en el proyecto generado: $obligatorio" >&2
       exit 1
     fi
   done
+  comprobar_configuracion_centralizada "$destino"
   if [ -f "$destino/Dockerfile" ] && [ ! -f "$destino/.dockerignore" ]; then
     echo "  Falta en el proyecto generado: .dockerignore" >&2
     exit 1
@@ -421,6 +679,8 @@ for plantilla in "$raiz"/templates/*; do
       exit 1
     fi
   done
+
+  verificar_identidad "$destino"
 
   # La cabecera del README apunta a un archivo que tiene que viajar con la plantilla.
   while IFS= read -r ruta; do

@@ -9,6 +9,15 @@ Aplicación Blazor WebAssembly en .NET 10 creada desde la plantilla `ll-blazor`.
 - La configuración común de compilación está en `Directory.Build.props` y la única versión de cada paquete en `Directory.Packages.props`; los `.csproj` no repiten `Nullable`, `ImplicitUsings` ni `Version`.
 - La aplicación no referencia capas de servidor. Si necesita un DTO de la API, lo declara en su propio proyecto.
 
+## Código
+
+Se aplica la guía pública [Convenciones de código](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/convenciones-de-codigo.md):
+
+- **SOLID y composición:** una responsabilidad por clase y componente, dependencias por constructor, interfaces pequeñas del consumidor, composición frente a herencia y opciones tipadas validadas al arrancar; sin service locator ni estado estático mutable.
+- **TDD y pruebas:** todo cambio de comportamiento del cliente empieza por una prueba que falla por la razón esperada; sin red, reloj real ni esperas, con dobles del cliente HTTP.
+- **Código limpio y errores:** nombres que dicen intención, funciones pequeñas, retorno temprano, sin código muerto ni duplicación de reglas; los errores del cliente se muestran con mensaje claro y sin tragar excepciones.
+- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
+
 ## Seguridad
 
 - Sin secretos, credenciales ni cadenas reales. Todo lo que se publica en `wwwroot` es público: no pongas ahí configuración sensible.
@@ -18,7 +27,7 @@ Aplicación Blazor WebAssembly en .NET 10 creada desde la plantilla `ll-blazor`.
 
 ## Interfaz
 
-Estado de la interfaz: **Parcial**. La plantilla todavía no descarga la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/main/identidad) (etiqueta `identidad-vX.Y.Z`) ni incluye un `DESIGN.md`; el CSS base usa `system-ui`, `color-scheme: light dark` y valores sueltos, sin los tokens de marca. Al abrir o cambiar una pantalla se aplica esta regla y lo que falte se declara **Parcial** hasta completarlo.
+La especificación de pantalla y su estado viven en `DESIGN.md`. La aplicación consume la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.2.1/identidad) fijada en `identidad.version` mediante la acción `lanuzalorenzo/core/actions/identidad@v1.12` y `scripts/identidad.sh`. Al abrir o cambiar una pantalla se actualiza `DESIGN.md` y se aplica su regla de medición; lo que falte queda **Parcial** hasta completarlo.
 
 - La aplicación debe seguir la identidad visual del portfolio —paleta, tipografía, espacio, forma, estados, foco y copy— consumida de `core/identidad` por etiqueta fijada. La especificación de interfaz y los valores concretos se escriben en el `AGENTS.md` o `DESIGN.md` del repositorio generado, con valores en línea o consumiendo la capa pública por etiqueta fijada. No se inventan hex, tipografía, componentes ni estados fuera de la marca.
 - Toda pantalla nueva o cambio de interfaz se especifica por escrito antes de programar: estructura, jerarquía, estados —carga, vacío, error con reintento, éxito—, foco, objetivo táctil y comportamiento adaptable.
@@ -28,6 +37,7 @@ Estado de la interfaz: **Parcial**. La plantilla todavía no descarga la capa p�
 ## Verificación
 
 ```bash
+bash scripts/identidad.sh
 dotnet restore CompanyWeb.slnx
 dotnet build CompanyWeb.slnx -c Release --no-restore
 dotnet test CompanyWeb.slnx -c Release --no-build --no-restore
@@ -35,7 +45,7 @@ dotnet format CompanyWeb.slnx --verify-no-changes --no-restore
 gitleaks detect --source . --redact --verbose --exit-code 2
 ```
 
-La compilación, las pruebas, el formato, los secretos, el análisis estático y el escaneo de dependencias y del contenedor se ejecutan con las acciones compartidas de `core` desde `.github/workflows/ci.yml`; el workflow construye la imagen, comprueba que no ejecuta como root y la escanea. La publicación del SARIF exige un repositorio público o GitHub Advanced Security; en un repositorio privado sin GHAS, esos trabajos fallan al subir los hallazgos. **Definición de cambio listo:** los cinco comandos anteriores sin fallos y el pipeline en verde, sin bypass.
+La compilación, las pruebas, el formato, los secretos, el análisis estático y el escaneo de dependencias y del contenedor se ejecutan con las acciones compartidas de `core` desde `.github/workflows/ci.yml`; el workflow construye la imagen, comprueba que no ejecuta como root y la escanea. La publicación del SARIF solo corre con el repositorio público; en privado el análisis y el escaneo siguen corriendo y solo se omite la publicación. **Definición de cambio listo:** los seis comandos anteriores sin fallos y el pipeline en verde, sin bypass.
 
 ## Dependabot
 

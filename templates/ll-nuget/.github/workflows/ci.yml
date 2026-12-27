@@ -85,6 +85,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+      # permissions no admite expresiones: el permiso se declara también en
+      # privado; la acción solo publica el SARIF cuando el repositorio es público.
       security-events: write
     steps:
       - name: Checkout del repositorio
@@ -101,6 +103,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # permissions no admite expresiones: el permiso se declara también en
+      # privado; la acción solo publica el SARIF cuando el repositorio es público.
       security-events: write
     steps:
       - name: Checkout del repositorio
@@ -121,3 +125,4 @@ jobs:
         with:
           scan-type: fs
           scan-ref: .
+          upload: ${{ github.event.repository.visibility == 'public' }}

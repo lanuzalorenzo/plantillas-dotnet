@@ -3,21 +3,31 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CompanyWeb</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CompanyWeb — Lorenzo Lanuza</title>
+  <meta name="description" content="CompanyWeb consulta el saludo de la API y lo muestra en esta página." />
+  <meta name="theme-color" content="#07131e" />
+  <meta name="color-scheme" content="dark" />
   <base href="/" />
+  <link rel="icon" type="image/svg+xml" href="_identidad/marca-tile.svg" />
+  <link rel="stylesheet" href="_identidad/identidad.css?v=2.2.1" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 
 <body>
-  <div id="app">Cargando…</div>
-
-  <div id="blazor-error-ui" role="alert">
-    Ha ocurrido un error.
-    <a href="." class="reload">Recargar</a>
-    <span class="dismiss">×</span>
+  <div id="app">
+    <div class="section-wrap vista">
+      <p role="status">Cargando la aplicación…</p>
+    </div>
   </div>
 
+  <div id="blazor-error-ui" role="alert">
+    No se ha podido cargar la aplicación.
+    <a href="." class="reload">Recargar la aplicación</a>
+    <button type="button" class="dismiss" aria-label="Cerrar aviso"><span aria-hidden="true">×</span></button>
+  </div>
+
+  <script src="js/menu-identidad.js"></script>
   <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 

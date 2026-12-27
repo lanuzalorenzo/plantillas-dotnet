@@ -1,42 +1,55 @@
 @page "/"
 @inject ApiClient Api
 
-<PageTitle>CompanyWeb</PageTitle>
+<PageTitle>CompanyWeb — Lorenzo Lanuza</PageTitle>
 
-<h1>CompanyWeb</h1>
-<p>Aplicación Blazor WebAssembly creada desde la plantilla.</p>
+<div class="section-wrap vista">
+  <h1>CompanyWeb</h1>
+  <p>Consulta el saludo de la API y lo muestra aquí.</p>
+</div>
 
-@if (_cargando)
-{
-  <p role="status">Consultando la API…</p>
-}
-else if (_mensaje is not null)
-{
-  <p role="status">@_mensaje</p>
-}
-else if (_error)
-{
-  <p role="alert">No se ha podido consultar la API. Revisa <code>ApiBaseUrl</code> y que el servicio esté arrancado.</p>
-}
+<section id="estado" class="section-wrap estado" tabindex="-1"
+         role="status" aria-live="polite" aria-atomic="true" @ref="_estado">
+  @if (_cargador.Estado == EstadoSaludo.Cargando)
+  {
+    <p class="estado-cargando">Consultando la API…</p>
+  }
+  else if (_cargador.Estado == EstadoSaludo.Exito)
+  {
+    <p>@_cargador.Mensaje</p>
+  }
+  else if (_cargador.Estado == EstadoSaludo.Vacio)
+  {
+    <p>La API ha respondido sin mensaje; todavía no hay un texto que mostrar.</p>
+    <button type="button" class="button button-light" @onclick="ReintentarAsync">Volver a consultar la API</button>
+  }
+  else
+  {
+    <p>No se ha podido consultar la API. Comprueba que el servicio esté disponible y vuelve a intentarlo.</p>
+    <button type="button" class="button button-light" @onclick="ReintentarAsync">Volver a consultar la API</button>
+  }
+</section>
 
 @code {
-  private bool _cargando = true;
-  private bool _error;
-  private string? _mensaje;
+    private ElementReference _estado;
+    private SaludoCargador _cargador = null!;
 
-  protected override async Task OnInitializedAsync()
-  {
-    try
+    protected override async Task OnInitializedAsync()
     {
-      _mensaje = await Api.ObtenerSaludoAsync();
+        _cargador = new SaludoCargador(Api);
+        await _cargador.CargarAsync();
     }
-    catch (Exception excepcion) when (excepcion is HttpRequestException or JsonException or TaskCanceledException)
+
+    private async Task ReintentarAsync()
     {
-      _error = true;
+        if (_cargador.Estado == EstadoSaludo.Cargando)
+        {
+            return;
+        }
+
+        var tarea = _cargador.CargarAsync();
+        StateHasChanged();
+        await _estado.FocusAsync();
+        await tarea;
     }
-    finally
-    {
-      _cargando = false;
-    }
-  }
 }

@@ -1,0 +1,34 @@
+@implements IDisposable
+@inject NavigationManager Navegacion
+@inject IJSRuntime JS
+
+@code {
+    private bool _enfocar;
+
+    protected override void OnInitialized()
+    {
+        Navegacion.LocationChanged += AlCambiarRuta;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_enfocar)
+        {
+            return;
+        }
+
+        _enfocar = false;
+        await JS.InvokeVoidAsync("enfocarContenidoRuta");
+    }
+
+    private void AlCambiarRuta(object? sender, LocationChangedEventArgs args)
+    {
+        _enfocar = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Navegacion.LocationChanged -= AlCambiarRuta;
+    }
+}

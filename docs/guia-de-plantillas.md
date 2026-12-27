@@ -79,6 +79,7 @@ No significa «con login». Significa que el proyecto nace con los controles que
 | CodeQL | `core/actions/sast` |
 | Trivy sobre dependencias e imagen | `core/actions/scan` |
 | Contenedor sin root | workflow generado |
+| Capa de identidad visual | `core/actions/identidad` y `scripts/identidad.sh` sobre la etiqueta fijada |
 | Dependabot con auto-merge de parche y minor y enfriamiento de siete días | plantilla |
 
 **No entra:** autenticación, lógica de servidor ni secretos. Lo que se publica en `wwwroot` lo ve cualquiera.
@@ -280,7 +281,8 @@ El contenido generado va en la raíz de la carpeta, no dentro de una subcarpeta.
 ### 6.4 Contrato
 
 - La plantilla no duplica la lógica de `shared-dotnet`: la consume por versión publicada.
-- Una sola versión por paquete en `Directory.Packages.props`; la auditoría de dependencias falla la compilación ante una vulnerabilidad alta o crítica y avisa ante una baja o moderada.
+- Una sola versión por paquete en `Directory.Packages.props`; la auditoría de dependencias falla la compilación ante cualquier vulnerabilidad conocida (`NU1901`–`NU1904`).
+- Toda plantilla incluye `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` y un `AGENTS.md` que resume las convenciones y enlaza la guía pública; la plantilla de API añade prueba de arquitectura. `scripts/verify-template.sh` comprueba la configuración centralizada y que los `.csproj` no la repiten ni fijan `Version`.
 - El contenido generado no cita repositorios privados, rutas del workspace ni documentos internos.
 - Sin secretos ni credenciales versionadas.
 - Dockerfile con usuario no privilegiado.
@@ -293,7 +295,7 @@ El contenido generado va en la raíz de la carpeta, no dentro de una subcarpeta.
 gitleaks detect --source . --redact --verbose --exit-code 2
 ```
 
-El recorrido instala también `ll-api`, así que necesita `GH_PACKAGES_TOKEN` exportado, como en el [`README`](../README.md) §Uso. El script empaqueta cada plantilla en un `.nupkg` local y la instala desde ese paquete —sin publicarlo en ningún feed ni publicar las plantillas como paquete, según el [ADR 0003](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/adr/0003-plantillas-fuera-del-repositorio.md)—, genera un proyecto, comprueba que conserva la línea base y no arrastra `.template.config`, restaura, compila, prueba, comprueba el formato, verifica que el CI generado ejecuta `sast`, `scan`, `check-linea-base` y `check-links` —y, cuando hay `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, comprueba que todos los workflows generados declaran `permissions` de raíz con `contents: read`, comprueba con el propio paso del CI que la revisión de dependencias se omite cuando la rama base no tiene manifiestos y se ejecuta cuando la base tiene `.csproj`, `Directory.Packages.props` o `packages.lock.json`, arranca la API y verifica que `/health` no publica `Server`, y empaqueta lo que se declare publicable.
+El recorrido instala también `ll-api`, así que necesita `GH_PACKAGES_TOKEN` exportado, como en el [`README`](../README.md) §Uso. El script empaqueta cada plantilla en un `.nupkg` local y la instala desde ese paquete —sin publicarlo en ningún feed ni publicar las plantillas como paquete, según el [ADR 0003](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/adr/0003-plantillas-fuera-del-repositorio.md)—, genera un proyecto, comprueba que conserva la línea base y la configuración centralizada (`Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` y `AGENTS.md` con enlace a la guía pública, sin propiedades repetidas ni `Version` en los `.csproj`) y no arrastra `.template.config`, restaura, compila, prueba, comprueba el formato, verifica que el CI generado ejecuta `sast`, `scan`, `check-linea-base` y `check-links` —y, cuando hay `Dockerfile`, que escanea la imagen y comprueba que no ejecuta como root—, comprueba que todos los workflows generados declaran `permissions` de raíz con `contents: read`, en una plantilla con capa de identidad descarga y prepara el paquete fijado y comprueba que la versión y los tres recursos de uso cuadran, comprueba con el propio paso del CI que la revisión de dependencias se omite cuando la rama base no tiene manifiestos y se ejecuta cuando la base tiene `.csproj`, `Directory.Packages.props` o `packages.lock.json`, arranca la API y verifica que `/health` no publica `Server`, y empaqueta lo que se declare publicable.
 
 Una plantilla que no puede generar, compilar y probar un proyecto no se publica. Y un recorrido verde en local no demuestra que el CI funcione: eso solo lo dice una ejecución real en un repositorio generado.
 

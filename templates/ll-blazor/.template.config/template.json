@@ -24,6 +24,15 @@
       ]
     }
   ],
+  "symbols": {
+    "imageName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "kebabCase",
+      "replaces": "company-web",
+      "description": "Nombre de la imagen del contenedor, derivado del nombre del proyecto."
+    }
+  },
   "tags": {
     "language": "C#",
     "type": "project"
