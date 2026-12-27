@@ -1,25 +1,26 @@
 # Guía para agentes: CompanyWeb
 
-Aplicación Blazor WebAssembly en .NET 10 creada desde la plantilla `ll-blazor`. Este archivo cubre la estructura, la seguridad y la verificación del repositorio.
+Punto de partida de una aplicación web Blazor WebAssembly en .NET 10, creada con la plantilla `ll-blazor`. Este archivo cubre la estructura, la seguridad y la verificación del repositorio.
 
 ## Arquitectura
 
 - La aplicación se ejecuta en el navegador: no contiene lógica de servidor ni secretos. Todo lo que se publica en `wwwroot` es público.
 - La API se consume por HTTP. La dirección vive en `wwwroot/appsettings.json` (`ApiBaseUrl`) y el cliente en `Services/ApiClient.cs`.
-- La configuración común de compilación está en `Directory.Build.props` y la única versión de cada paquete en `Directory.Packages.props`; los `.csproj` no repiten `Nullable`, `ImplicitUsings` ni `Version`.
 - La aplicación no referencia capas de servidor. Si necesita un DTO de la API, lo declara en su propio proyecto.
 
 ## Código
 
 Se aplica la guía pública [Convenciones de código](https://github.com/lanuzalorenzo/shared-dotnet/blob/main/docs/convenciones-de-codigo.md):
 
+- **DDD pragmático adaptado al cliente:** la lógica de presentación se separa de los componentes en servicios y ViewModels con responsabilidad propia, y las dependencias externas entran por interfaces del consumidor; el cliente HTTP es el único puerto de salida. No se crean capas de servidor ni vacías.
 - **SOLID y composición:** una responsabilidad por clase y componente, dependencias por constructor, interfaces pequeñas del consumidor, composición frente a herencia y opciones tipadas validadas al arrancar; sin service locator ni estado estático mutable.
 - **TDD y pruebas:** todo cambio de comportamiento del cliente empieza por una prueba que falla por la razón esperada; sin red, reloj real ni esperas, con dobles del cliente HTTP.
 - **Código limpio y errores:** nombres que dicen intención, funciones pequeñas, retorno temprano, sin código muerto ni duplicación de reglas; los errores del cliente se muestran con mensaje claro y sin tragar excepciones.
-- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
+- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` en modo `all` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete con `ManagePackageVersionsCentrally` y `CentralPackageTransitivePinningEnabled` en `true`; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
 
 ## Seguridad
 
+- Ninguna opción de ejecución desactiva la seguridad; las opciones de la plantilla deciden qué se crea, no apagan controles.
 - Sin secretos, credenciales ni cadenas reales. Todo lo que se publica en `wwwroot` es público: no pongas ahí configuración sensible.
 - El contenedor usa nginx sin privilegios y sirve en el puerto 8080. `nginx.conf` añade `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
 - La API debe permitir el origen de la aplicación en su lista de CORS; no se relaja la denegación por defecto de la API para que la web cargue.
@@ -29,7 +30,7 @@ Se aplica la guía pública [Convenciones de código](https://github.com/lanuzal
 
 La especificación de pantalla y su estado viven en `DESIGN.md`. La aplicación consume la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.2.1/identidad) fijada en `identidad.version` mediante la acción `lanuzalorenzo/core/actions/identidad@v1.12` y `scripts/identidad.sh`. Al abrir o cambiar una pantalla se actualiza `DESIGN.md` y se aplica su regla de medición; lo que falte queda **Parcial** hasta completarlo.
 
-- La aplicación debe seguir la identidad visual del portfolio —paleta, tipografía, espacio, forma, estados, foco y copy— consumida de `core/identidad` por etiqueta fijada. La especificación de interfaz y los valores concretos se escriben en el `AGENTS.md` o `DESIGN.md` del repositorio generado, con valores en línea o consumiendo la capa pública por etiqueta fijada. No se inventan hex, tipografía, componentes ni estados fuera de la marca.
+- La aplicación debe seguir la identidad visual del portfolio —paleta, tipografía, espacio, forma, estados, foco y copy— consumida de `core/identidad` por etiqueta fijada. La especificación de interfaz y los valores concretos se escriben en `DESIGN.md` del repositorio generado, con valores en línea o consumiendo la capa pública por etiqueta fijada. No se inventan hex, tipografía, componentes ni estados fuera de la marca.
 - Toda pantalla nueva o cambio de interfaz se especifica por escrito antes de programar: estructura, jerarquía, estados —carga, vacío, error con reintento, éxito—, foco, objetivo táctil y comportamiento adaptable.
 - No se añade un hex ni un acento nuevos. Las diferencias entre web y móvil son de plataforma y renderizado, no de identidad; si hay varios clientes, el cambio va en el mismo lote y lo pendiente queda **Parcial**.
 - Se comprueba sobre captura o medición real a 320, 375, 768, 1024 y 1440 px. La lectura del CSS o del XAML no aprueba un layout; sin medición el cambio queda **Parcial**.

@@ -1,12 +1,11 @@
 # Guía para agentes: CompanyApi
 
-API empresarial en .NET 10 creada desde la plantilla `ll-api`. Este archivo cubre la estructura, la seguridad y la verificación del repositorio.
+Punto de partida de una API HTTP en .NET 10, creada con la plantilla `ll-api`. Trae la estructura en capas, la línea base de seguridad y el CI; no trae negocio, datos ni secretos. Este archivo cubre la estructura, la seguridad y la verificación del repositorio.
 
 ## Arquitectura
 
 - Desacoplada: `Domain` sin dependencias, `Application` solo `Domain`, `Infrastructure` de ambas y el host compone todo. No debilites esa separación.
 - Toda decisión estructural se documenta como ADR; el primero se crea al tomar la primera decisión que lo merezca.
-- `Directory.Build.props` fija la configuración común de compilación y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten `Nullable`, `ImplicitUsings` ni `Version`.
 
 ## Código
 
@@ -15,10 +14,11 @@ Se aplica la guía pública [Convenciones de código](https://github.com/lanuzal
 - **DDD pragmático:** invariantes en `Domain`, casos de uso y puertos en `Application`, adaptadores en `Infrastructure` y composición en el host; sin MediatR, AutoMapper, CQRS genérico ni repositorio genérico sin ADR. Las pruebas de arquitectura bloquean las dependencias prohibidas entre capas.
 - **SOLID y TDD:** dependencias por constructor, interfaces pequeñas del consumidor, composición frente a herencia y opciones validadas al arrancar; cada cambio de comportamiento empieza por una prueba que falla por la razón esperada, con dobles y sin red ni esperas en dominio y aplicación.
 - **Código limpio y errores:** nombres que dicen intención, funciones pequeñas, retorno temprano y sin código muerto; el borde valida y devuelve `ProblemDetails`; excepciones solo para invariantes rotas y sin capturar `Exception` genérica.
-- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
+- **Configuración centralizada:** `Directory.Build.props` fija la compilación común (`Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended`, `EnforceCodeStyleInBuild` y `NuGetAudit` en modo `all` con `NU1901`–`NU1904` como errores) y `Directory.Packages.props` la única versión de cada paquete con `ManagePackageVersionsCentrally` y `CentralPackageTransitivePinningEnabled` en `true`; los `.csproj` no repiten esas propiedades ni llevan `Version`. `.editorconfig` solo desactiva un analizador con motivo escrito.
 
 ## Seguridad
 
+- Ninguna opción de ejecución desactiva la seguridad; las opciones de la plantilla deciden qué se crea, no apagan controles.
 - Security by Design y OWASP API Security Top 10.
 - Los controles compartidos se consumen desde `LL.Security` y `LL.Hosting`; no los reimplementes en el host.
 - CORS con denegación por defecto y orígenes explícitos.
