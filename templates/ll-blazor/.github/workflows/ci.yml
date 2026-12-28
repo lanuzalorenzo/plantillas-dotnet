@@ -27,7 +27,7 @@ jobs:
       - name: Descargar la capa de identidad
         uses: lanuzalorenzo/core/actions/identidad@v1.12
         with:
-          version: identidad-v2.2.1
+          version: identidad-v2.3.0
           destino: _identidad
 
       - name: Preparar recursos de identidad
@@ -146,7 +146,7 @@ jobs:
       - name: Descargar la capa de identidad
         uses: lanuzalorenzo/core/actions/identidad@v1.12
         with:
-          version: identidad-v2.2.1
+          version: identidad-v2.3.0
           destino: _identidad
 
       - name: Preparar recursos de identidad

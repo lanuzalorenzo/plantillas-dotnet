@@ -2,7 +2,7 @@
 
 # CompanyWeb
 
-Aplicación Blazor WebAssembly en .NET 10 con la línea base del portfolio: compilación centralizada, pruebas, CI y contenedor nginx sin privilegios. Consume una API por HTTP; no contiene lógica de servidor ni secretos. La interfaz sigue la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.2.1/identidad), fijada en `identidad.version`; la especificación de pantalla está en `DESIGN.md`.
+Aplicación Blazor WebAssembly en .NET 10 con la línea base del portfolio: compilación centralizada, pruebas, CI y contenedor nginx sin privilegios. Consume una API por HTTP; no contiene lógica de servidor ni secretos. La interfaz sigue la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.3.0/identidad), fijada en `identidad.version`; la especificación de pantalla está en `DESIGN.md`.
 
 ## Estructura
 

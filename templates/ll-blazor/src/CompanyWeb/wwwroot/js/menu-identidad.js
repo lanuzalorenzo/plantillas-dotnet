@@ -4,7 +4,7 @@ window.cargarMenuIdentidad = () => {
   }
 
   const script = document.createElement("script");
-  script.src = "_identidad/menu.js?v=2.2.1";
+  script.src = "_identidad/menu.js?v=2.3.0";
   script.dataset.menuIdentidad = "";
   document.head.appendChild(script);
 };
