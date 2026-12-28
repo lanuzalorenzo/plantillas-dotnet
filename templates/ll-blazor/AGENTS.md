@@ -28,7 +28,7 @@ Se aplica la guía pública [Convenciones de código](https://github.com/lanuzal
 
 ## Interfaz
 
-La especificación de pantalla y su estado viven en `DESIGN.md`. La aplicación consume la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.2.1/identidad) fijada en `identidad.version` mediante la acción `lanuzalorenzo/core/actions/identidad@v1.12` y `scripts/identidad.sh`. Al abrir o cambiar una pantalla se actualiza `DESIGN.md` y se aplica su regla de medición; lo que falte queda **Parcial** hasta completarlo.
+La especificación de pantalla y su estado viven en `DESIGN.md`. La aplicación consume la capa pública [`core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.3.0/identidad) fijada en `identidad.version` mediante la acción `lanuzalorenzo/core/actions/identidad@v1.12` y `scripts/identidad.sh`. Al abrir o cambiar una pantalla se actualiza `DESIGN.md` y se aplica su regla de medición; lo que falte queda **Parcial** hasta completarlo.
 
 - La aplicación debe seguir la identidad visual del portfolio —paleta, tipografía, espacio, forma, estados, foco y copy— consumida de `core/identidad` por etiqueta fijada. La especificación de interfaz y los valores concretos se escriben en `DESIGN.md` del repositorio generado, con valores en línea o consumiendo la capa pública por etiqueta fijada. No se inventan hex, tipografía, componentes ni estados fuera de la marca.
 - Toda pantalla nueva o cambio de interfaz se especifica por escrito antes de programar: estructura, jerarquía, estados —carga, vacío, error con reintento, éxito—, foco, objetivo táctil y comportamiento adaptable.
