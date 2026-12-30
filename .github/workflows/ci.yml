@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Comprobar la versión de plataforma
-        uses: lanuzalorenzo/core/actions/check-platform@v1.12
+        uses: lanuzalorenzo/core/actions/check-platform@v1.13
 
       - name: Configurar .NET 10 SDK
         uses: actions/setup-dotnet@v6
@@ -86,6 +86,16 @@ jobs:
       - name: Comprobar la configuración de nginx
         run: docker run --rm sample-web nginx -t
 
+  docs:
+    name: Cabecera y estados de la documentación
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Comprobar la documentación
+        uses: lanuzalorenzo/core/actions/check-docs@v1.13
+
   secret-scanning:
     name: Detección de secretos (historial completo)
     runs-on: ubuntu-latest
@@ -96,7 +106,7 @@ jobs:
           fetch-depth: 0
 
       - name: Escanear secretos con Gitleaks
-        uses: lanuzalorenzo/core/actions/gitleaks@v1.12
+        uses: lanuzalorenzo/core/actions/gitleaks@v1.13
 
   links:
     name: Enlaces relativos
@@ -106,7 +116,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Comprobar enlaces
-        uses: lanuzalorenzo/core/actions/check-links@v1.12
+        uses: lanuzalorenzo/core/actions/check-links@v1.13
         with:
           # El index.html de Blazor usa el marcador de fingerprint en
           # `_framework/blazor.webassembly#[.{fingerprint}].js`; no es un enlace.
