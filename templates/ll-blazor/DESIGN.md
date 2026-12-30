@@ -1,17 +1,17 @@
 # Interfaz de CompanyWeb
 
-> **Estado:** Validado (2026-12-27). Especificación escrita, capa de identidad 2.2.1 consumida y comprobación visual cerrada sobre capturas y mediciones reales a 320, 375, 768, 1024 y 1440 px, zoom 200 % y movimiento reducido: 604 comprobaciones, 0 fallos. Evidencia pública: [capturas y mediciones](https://github.com/lanuzalorenzo/plantillas-dotnet/tree/main/docs/evidencia/ll-blazor-interfaz).
+> **Estado:** Parcial (2026-12-28). Especificación escrita y capa de identidad 2.3.0 consumida; la medición a 320, 375, 768, 1024 y 1440 px, zoom 200 % y movimiento reducido (604 comprobaciones, 0 fallos) se hizo con la capa anterior, así que falta repetirla con 2.3.0. Evidencia de la medición anterior: [capturas y mediciones](https://github.com/lanuzalorenzo/plantillas-dotnet/tree/main/docs/evidencia/ll-blazor-interfaz).
 
 Esta página describe cómo se ve y se comporta la aplicación web que genera la plantilla. Sirve para que cualquier cambio de pantalla respete la misma marca que el resto del portfolio y se pueda comprobar sin leer el código. Funciona como la ficha de una tienda: dice qué cartel, qué mostrador y qué avisos tiene, mientras que el color y la tipografía los pone la marca compartida.
 
 CompanyWeb es una aplicación Blazor WebAssembly. Su interfaz consume la capa de identidad pública
-[`lanuzalorenzo/core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.2.1/identidad),
-fijada en la etiqueta `identidad-v2.2.1`: `identidad.css`, `menu.js` y `marca-tile.svg`.
+[`lanuzalorenzo/core/identidad`](https://github.com/lanuzalorenzo/core/tree/identidad-v2.3.0/identidad),
+fijada en la etiqueta `identidad-v2.3.0`: `identidad.css`, `menu.js` y `marca-tile.svg`.
 La acción `lanuzalorenzo/core/actions/identidad@v1.12` descarga el paquete en `_identidad/` y
 comprueba sus huellas; solo los tres recursos de uso se copian a
 `src/CompanyWeb/wwwroot/_identidad/`. Ninguno de los dos directorios se versiona.
 No se copian ni definen tokens, colores, tipografía, radios, botones, foco ni estados propios:
-todo eso viene de `identidad.css` v2.2.1. `CompanyWeb` es el nombre del proyecto generado.
+todo eso viene de `identidad.css` v2.3.0. `CompanyWeb` es el nombre del proyecto generado.
 
 ## Marco
 
@@ -20,7 +20,7 @@ todo eso viene de `identidad.css` v2.2.1. `CompanyWeb` es el nombre del proyecto
 `button.menu-toggle` (solo ≤850 px) y `nav.site-nav#site-nav` con un único enlace «Inicio» a `/`
 (activo con `is-active` y `aria-current="page"` solo en `/`); `main#contenido` con `tabindex="-1"`;
 `footer.site-footer` con wordmark, «Volver arriba» a `#contenido` y el nombre de la aplicación.
-`_identidad/menu.js?v=2.2.1` se carga una vez, sin modificar, después del primer render del marco.
+`_identidad/menu.js?v=2.3.0` se carga una vez, sin modificar, después del primer render del marco.
 Un componente `FocoContenido` fuera de `Router` escucha el cambio de ruta y, una vez renderizada
 la nueva vista, mueve el foco a `main#contenido` con ayuda de `js/menu-identidad.js`; la carga
 inicial no lo mueve para respetar el orden de Tab.
@@ -28,7 +28,7 @@ Cabecera de 78 px (68 px ≤850 px); contenido `.section-wrap`: 1180 px como má
 margen, 680 px entre 728 y 850 px, y 100 %−40 px a ≤620 px.
 `index.html`: `lang="es"`, `theme-color` `#07131e`, `color-scheme` `dark`, descripción
 «CompanyWeb consulta el saludo de la API y lo muestra en esta página.», favicon
-`_identidad/marca-tile.svg` y hoja `_identidad/identidad.css?v=2.2.1` antes de `css/app.css`;
+`_identidad/marca-tile.svg` y hoja `_identidad/identidad.css?v=2.3.0` antes de `css/app.css`;
 `#app` muestra `Cargando la aplicación…` con `role="status"` hasta que Blazor lo sustituye.
 
 `css/app.css` solo añade layout: `overflow-x: clip` en `html, body`; `h1` con la receta de titular
@@ -87,13 +87,13 @@ Sin desbordamiento horizontal en ninguno; a zoom 200 % sobre 1024 y 1440 tampoco
 
 ## Comprobación
 
-Sobre captura o medición renderizada a 320, 375, 768, 1024 y 1440 px, zoom 200 % y movimiento
-reducido: `_identidad/identidad.css` 200 y versión 2.2.1; contraste ≥4,5:1 en texto y ≥3:1 en
-borde de control; ningún texto por debajo de 11 px; objetivos táctiles ≥44 px; líneas de 45 a 75
-caracteres en 768–1440 px; un solo `h1`, sin saltos; `scrollWidth <= innerWidth` en 320 y con
-`overflow-x: clip` desactivado; foco `:focus-visible` de 2 px `#38bdf8` con 4 px de separación y
-sin transición; etiqueta de botón en una línea; `h1` no tapado por la cabecera al saltar a
+Los criterios de medición, sobre captura o medición renderizada a 320, 375, 768, 1024 y 1440 px,
+zoom 200 % y movimiento reducido, son: `_identidad/identidad.css` 200; contraste ≥4,5:1 en texto
+y ≥3:1 en borde de control; ningún texto por debajo de 11 px; objetivos táctiles ≥44 px; líneas
+de 45 a 75 caracteres en 768–1440 px; un solo `h1`, sin saltos; `scrollWidth <= innerWidth` en 320
+y con `overflow-x: clip` desactivado; foco `:focus-visible` de 2 px `#38bdf8` con 4 px de separación
+y sin transición; etiqueta de botón en una línea; `h1` no tapado por la cabecera al saltar a
 `#contenido`; `lang`, `title` y descripción correctos; los cuatro estados y `NotFound` con su copy
 y su control; menú de la capa (abre, trampa de Tab, Escape devuelve foco, cierra al navegar).
-Estas mediciones están cerradas con 604 comprobaciones y 0 fallos; cualquier cambio de interfaz sin
-nueva medición queda Parcial.
+La última medición, cerrada con 604 comprobaciones y 0 fallos, corresponde a la capa anterior; con
+2.3.0 falta repetirla. Mientras no se haga, el estado de la interfaz es **Parcial**.
